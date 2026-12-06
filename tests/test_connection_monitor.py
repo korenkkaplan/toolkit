@@ -7,6 +7,7 @@ from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input import create_pipe_input
 from prompt_toolkit.output import DummyOutput
 
+from racer_team_toolkit.adb.device_detection import DeviceType, classify_device
 from racer_team_toolkit.ui import connection_menu
 from racer_team_toolkit.ui.connection_monitor import (
     ConnectionMonitor,
@@ -143,6 +144,12 @@ def test_device_metadata_handles_ready_unauthorized_and_offline():
         "B\tdevice model:RCPad\nC\tunauthorized\nD\toffline\n"
     ) == ("Tablet", "ISR Controller", "C (unauthorized)", "D (offline)")
     assert device_names("") == ()
+
+
+def test_dji_rc_plus_2_is_display_only():
+    assert classify_device("DJI RC PLUS 2") is DeviceType.UNKNOWN
+    assert classify_device("DJI RC PLUS") is DeviceType.RACER
+    assert device_names("A\tdevice model:DJI_RC_PLUS_2\n") == ("DJI RC PLUS 2",)
 
 
 def test_tracker_idle_uses_one_process_and_updates_on_events():

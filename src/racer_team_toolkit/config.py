@@ -69,6 +69,7 @@ VIDEO_REMOTE_PATHS = (
 # Keep primary-path aliases for existing device configuration and integrations.
 REMOTE_REFF_PATH = REFF_REMOTE_PATHS[0]
 VIDEO_REMOTE_PATH = VIDEO_REMOTE_PATHS[0]
+DISPLAY_ONLY_DEVICE_MODELS = {"djircplus2"}
 DEVICE_MODEL_RULES = {
     "ISR": ("rcpad",),
     "RACER": ("djircplus",),

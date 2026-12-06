@@ -2,7 +2,7 @@
 
 from enum import Enum
 
-from racer_team_toolkit.config import DEVICE_MODEL_RULES
+from racer_team_toolkit.config import DEVICE_MODEL_RULES, DISPLAY_ONLY_DEVICE_MODELS
 
 
 class DeviceType(str, Enum):
@@ -23,6 +23,8 @@ def classify_device(model: str) -> DeviceType:
     """Classify an Android device using configured model patterns."""
 
     normalized_model = normalize_model(model)
+    if normalized_model in DISPLAY_ONLY_DEVICE_MODELS:
+        return DeviceType.UNKNOWN
 
     for device_type, model_patterns in DEVICE_MODEL_RULES.items():
         if any(normalized_model.startswith(pattern) for pattern in model_patterns):
