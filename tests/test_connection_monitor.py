@@ -66,12 +66,12 @@ def test_state_changes_notify_but_identical_results_do_not():
     monitor = ConnectionMonitor()
     notifications = []
     monitor.set_notify(lambda: notifications.append(True))
-    monitor._publish(android_names=("Tablet",), ronen_connected=True)
-    monitor._publish(android_names=("Tablet",), ronen_connected=True)
+    monitor._publish(android_names=("Tablet",))
+    monitor._publish(android_names=("Tablet",))
     assert len(notifications) == 1
-    monitor._publish(android_names=(), ronen_connected=False)
+    monitor._publish(android_names=())
     assert len(notifications) == 2
-    assert monitor.snapshot() == ConnectionState(android_names=(), ronen_connected=False)
+    assert monitor.snapshot() == ConnectionState(android_names=())
     monitor.set_notify(None)
     monitor._publish(android_names=("ISR",))
     assert len(notifications) == 2
@@ -88,7 +88,7 @@ def test_live_redraw_keeps_keyboard_selection(monkeypatch):
 
             def rendered(_):
                 first_render.set()
-                if monitor.snapshot().ronen_connected is True:
+                if monitor.snapshot().android_names == ("Tablet",):
                     changed_render.set()
 
             question.application.after_render += rendered
@@ -98,7 +98,7 @@ def test_live_redraw_keeps_keyboard_selection(monkeypatch):
                 try:
                     assert first_render.wait(2)
                     pipe.send_text("\x1b[B")
-                    monitor._publish(android_names=("Tablet",), ronen_connected=True)
+                    monitor._publish(android_names=("Tablet",))
                     assert changed_render.wait(2)
                     pipe.send_text("\r")
                 except BaseException as error:
@@ -117,11 +117,10 @@ def test_header_shows_pending_connected_and_disconnected():
     def text(state):
         return "".join(fragment[1] for fragment in connection_menu.connection_header(state))
 
-    assert "Checking" in text(ConnectionState())
-    connected = text(ConnectionState(android_names=("Tablet",), ronen_connected=True))
-    assert "Tablet" in connected and "Ronen" in connected
-    disconnected = text(ConnectionState(android_names=(), ronen_connected=False))
-    assert "No Android devices" in disconnected and "Disconnected" in disconnected
+    assert text(ConnectionState()) == "● Android: Checking…"
+    assert text(ConnectionState(android_names=("Tablet", "ISR"))) == "● Tablet   ● ISR"
+    assert text(ConnectionState(android_names=())) == "● No Android devices"
+    assert text(ConnectionState(adb_error=True)) == "● ADB unavailable"
 
 
 def test_frame_parser_handles_fragmented_empty_and_consecutive_snapshots():
@@ -172,7 +171,7 @@ def test_tracker_idle_uses_one_process_and_updates_on_events():
         assert disconnected.wait(1)
         assert len(starts) == 1
     assert tracker.terminated.is_set()
-    assert all(not thread.is_alive() for thread in monitor._threads)
+    assert not monitor._thread.is_alive()
 
 
 def test_tracker_restarts_on_eof_and_recovers_quietly(capsys):
@@ -197,58 +196,6 @@ def test_tracker_restarts_on_eof_and_recovers_quietly(capsys):
         assert recovered.wait(1)
     assert capsys.readouterr().out == ""
     assert healthy.terminated.is_set()
-
-
-def test_ssh_pauses_outside_menu_and_resumes_immediately():
-    tracker = FakeTracker()
-    checked = Event()
-    calls = []
-
-    def ssh():
-        calls.append(True)
-        checked.set()
-        return True
-
-    monitor = ConnectionMonitor(tracker_factory=lambda: tracker, ssh_probe=ssh, ssh_interval=0.05)
-    with monitor:
-        assert not checked.wait(0.08)
-        monitor.set_menu_active(True)
-        assert checked.wait(1)
-        monitor.set_menu_active(False)
-        checked.clear()
-        assert not checked.wait(0.15)
-        assert len(calls) == 1
-        monitor.set_menu_active(True)
-        assert checked.wait(1)
-        monitor.set_menu_active(False)
-    assert all(not thread.is_alive() for thread in monitor._threads)
-
-
-def test_slow_ssh_does_not_block_android_and_discards_result_after_menu_exit():
-    tracker = FakeTracker()
-    started = Event()
-    release = Event()
-    adb_ready = Event()
-
-    def ssh():
-        started.set()
-        assert release.wait(2)
-        return True
-
-    monitor = ConnectionMonitor(tracker_factory=lambda: tracker, ssh_probe=ssh)
-    monitor.set_notify(lambda: adb_ready.set() if monitor.snapshot().android_names else None)
-    with monitor:
-        try:
-            monitor.set_menu_active(True)
-            assert started.wait(1)
-            tracker.send("A\tdevice model:SM-X820\n")
-            assert adb_ready.wait(1)
-            assert monitor.snapshot().ronen_connected is None
-            monitor.set_menu_active(False)
-        finally:
-            release.set()
-    assert monitor.snapshot().ronen_connected is None
-    assert all(not thread.is_alive() for thread in monitor._threads)
 
 
 def test_real_tracker_subprocess_is_terminated_on_exit(monkeypatch):
@@ -285,4 +232,4 @@ def test_real_tracker_subprocess_is_terminated_on_exit(monkeypatch):
         assert monitor.snapshot().android_names == ()
         assert children[0].poll() is None
     assert children[0].poll() is not None
-    assert all(not thread.is_alive() for thread in monitor._threads)
+    assert not monitor._thread.is_alive()
