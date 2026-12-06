@@ -148,6 +148,7 @@ def pull_reff_files(
     task_id: TaskID,
     *,
     status_callback: TransferStatusCallback = None,
+    destination_dir: str | None = None,
 ) -> int:
     """Pull today's valid REFF files from one Android device."""
 
@@ -186,7 +187,7 @@ def pull_reff_files(
 
     records_dir = tempfile.mkdtemp(
         prefix=f"Records_{device.file_prefix}_",
-        dir=LOCAL_DUMP_DIR,
+        dir=destination_dir if destination_dir is not None else LOCAL_DUMP_DIR,
     )
 
     successfully_pulled_files: list[str] = []
@@ -215,11 +216,13 @@ def pull_reff_files(
             if pulled:
                 successfully_pulled_files.append(remote_file)
 
+        destination = {"destination_dir": destination_dir} if destination_dir is not None else {}
         return move_record_files(
             records_dir,
             device,
             successfully_pulled_files,
             status_callback=status_callback,
+            **destination,
         )
 
     finally:
@@ -235,6 +238,7 @@ def pull_videos(
     task_id: TaskID,
     *,
     status_callback: TransferStatusCallback = None,
+    destination_dir: str | None = None,
 ) -> int:
     """Pull today's valid screen recordings from one Android device."""
 
@@ -272,7 +276,7 @@ def pull_videos(
 
     videos_dir = tempfile.mkdtemp(
         prefix=f"Screen-Videos_{device.file_prefix}_",
-        dir=LOCAL_DUMP_DIR,
+        dir=destination_dir if destination_dir is not None else LOCAL_DUMP_DIR,
     )
 
     successfully_pulled_files: list[str] = []
@@ -303,11 +307,13 @@ def pull_videos(
             if pulled:
                 successfully_pulled_files.append(remote_file)
 
+        destination = {"destination_dir": destination_dir} if destination_dir is not None else {}
         return move_video_files(
             videos_dir,
             device,
             successfully_pulled_files,
             status_callback=status_callback,
+            **destination,
         )
 
     finally:
@@ -474,6 +480,7 @@ def move_video_files(
     remote_files: list[str],
     *,
     status_callback: TransferStatusCallback = None,
+    destination_dir: str | None = None,
 ) -> int:
     """Finalize downloaded videos and delete remote sources in production."""
 
@@ -499,7 +506,7 @@ def move_video_files(
             destination_name = f"VIDEO_{device.file_prefix}_{flagged_filename}"
 
             destination_path = os.path.join(
-                LOCAL_DUMP_DIR,
+                destination_dir if destination_dir is not None else LOCAL_DUMP_DIR,
                 destination_name,
             )
 
@@ -552,6 +559,7 @@ def move_record_files(
     remote_files: list[str],
     *,
     status_callback: TransferStatusCallback = None,
+    destination_dir: str | None = None,
 ) -> int:
     """Finalize downloaded REFF files and delete remote sources in production."""
 
@@ -580,7 +588,7 @@ def move_record_files(
             )
 
             destination_path = os.path.join(
-                LOCAL_DUMP_DIR,
+                destination_dir if destination_dir is not None else LOCAL_DUMP_DIR,
                 prefixed_filename,
             )
 

@@ -117,12 +117,14 @@ MAX_DEVICE_TIME_DIFF_SECONDS = 60
 SUPPORTED_DEVICE_TYPES = ("RACER", "TABLET", "ISR")
 
 # Main menu settings.
+DEVICE_EXTRACTOR_MENU_LABEL = "REFF & Video Extractor (New)"
 TOOL_MENU_CHOICES = [
     "Full Release Update",
     "REFF & Video Extractor",
     "APK Installer",
     "Ronen Operations",
     "Folders Reset",
+    DEVICE_EXTRACTOR_MENU_LABEL,
     "Exit",
 ]
 APK_INSTALLER_HEADER = "Select a folder to install APKs from:"
