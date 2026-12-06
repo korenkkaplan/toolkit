@@ -1,0 +1,25 @@
+services:
+  toolkit:
+    image: toolkit-web:dev
+    pull_policy: never
+    environment:
+      PYTHONPATH: /app/src
+    develop:
+      watch:
+        - path: ./web/index.html
+          target: /app/web/index.html
+          action: sync
+        - path: ./web/server.py
+          target: /app/web/server.py
+          action: sync+restart
+        - path: ./src
+          target: /app/src
+          action: sync+restart
+          ignore:
+            - "**/__pycache__/"
+        - path: ./pyproject.toml
+          action: rebuild
+        - path: ./uv.lock
+          action: rebuild
+        - path: ./web/Dockerfile
+          action: rebuild
