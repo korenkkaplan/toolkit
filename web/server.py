@@ -1,5 +1,10 @@
 """Local web entry point for the existing recording extractors."""
 import json
+import hashlib
+import html
+from datetime import datetime
+from urllib.parse import parse_qs, urlsplit, quote
+import shutil
 import os
 import subprocess
 import sys
@@ -19,6 +24,27 @@ log_path = Path("/tmp/toolkit-export.log")
 
 
 workspace = None
+export_root = Path("/data/Desktop")
+output_folder = None
+
+
+def folder(value):
+    path = (export_root / value).resolve()
+    if not path.is_relative_to(export_root.resolve()) or not path.is_dir():
+        raise ValueError("Invalid destination")
+    return path
+
+
+def report_transfer(device, kind, index, count, name, size, expected, speed, failed):
+    key = hashlib.sha256((device.serial + kind).encode()).hexdigest()
+    path = Path(os.environ["TOOLKIT_QUESTION_DIR"]) / ("progress-" + key + ".json")
+    previous_failure = path.exists() and json.loads(path.read_text()).get("failed")
+    data = dict(device=device.name, kind=kind, index=index, count=count, name=name,
+                size=size, expected=expected, speed=speed, failed=bool(failed or previous_failure))
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data))
+    temp.replace(path)
+
 
 
 def question(kind, choices):
@@ -39,6 +65,9 @@ def question(kind, choices):
 
 def extract(mode, include_videos):
     from racer_team_toolkit.reff_extractor import custom_naming, time_adjustment_functions
+
+    from racer_team_toolkit.reff_extractor import transfer
+    transfer.transfer_observer = report_transfer
 
     def choose_name(message, choices):
         return question("name", choices)
@@ -74,6 +103,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {})
         if self.path == "/":
             return self.reply(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        url = urlsplit(self.path)
+        query = parse_qs(url.query)
+        if url.path == "/folders":
+            try:
+                base = folder(query.get("path", [""])[0])
+                children = sorted(str(p.relative_to(export_root)) for p in base.iterdir()
+                                  if p.is_dir() and not p.is_symlink() and not p.name.startswith("."))
+                return self.reply(200, {"folders": children})
+            except (ValueError, OSError):
+                return self.reply(400, {})
+        if url.path == "/output":
+            if output_folder is None or not output_folder.is_dir():
+                return self.reply(404, {})
+            files = [str(p.relative_to(output_folder)) for p in output_folder.rglob("*")
+                     if p.is_file() and not p.is_symlink() and not p.name.startswith(".")]
+            wanted = query.get("file", [None])[0]
+            if wanted is not None:
+                if wanted not in files:
+                    return self.reply(404, {})
+                with (output_folder / wanted).open("rb") as stream:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/octet-stream")
+                    self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(Path(wanted).name))
+                    self.end_headers()
+                    shutil.copyfileobj(stream, self.wfile)
+                return
+            links = "".join('<li><a href="?file=' + quote(f, safe="") + '">' + html.escape(f) + '</a></li>' for f in sorted(files))
+            return self.reply(200, ("<!doctype html><meta charset=utf-8><title>Export folder</title><h1>"
+                                    + html.escape(output_folder.name) + "</h1><ul>" + links + "</ul>").encode(), "text/html; charset=utf-8")
         if self.path == "/reset/devices":
             from racer_team_toolkit.adb import get_connected_android_devices
             return self.reply(200, [{"serial": d.serial, "name": d.name} for d in get_connected_android_devices()])
@@ -85,11 +143,19 @@ class Handler(BaseHTTPRequestHandler):
             running = worker is not None and code is None
             path = Path(workspace.name) / "question.json" if workspace else None
             pending = json.loads(path.read_text()) if running and path and path.exists() else None
-        self.reply(200, dict(devices=snap.android_names or [], error=snap.adb_error,
+            transfers = [json.loads(p.read_text()) for p in sorted(Path(workspace.name).glob("progress-*.json"))] if workspace else []
+            saved = getattr(worker, "saved_count", None) if worker else None
+            if code is not None and saved is None and output_folder:
+                saved = sum(1 for f in output_folder.rglob("*") if f.is_file() and not f.name.startswith("."))
+                worker.saved_count = saved
+        from racer_team_toolkit.config import DEVICE_TYPE_CONFIGS
+        supported = {cfg.name for cfg in DEVICE_TYPE_CONFIGS.values()}
+        sources = [name for name in snap.android_names or () if name in supported]
+        self.reply(200, dict(sources=sources, transfers=transfers, saved=saved, output=str(output_folder.relative_to(export_root)) if output_folder else "", devices=snap.android_names or [], error=snap.adb_error,
                              running=running, code=code, question=pending))
 
     def do_POST(self):
-        global worker, workspace
+        global worker, workspace, output_folder
         if not self.local_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
             return self.reply(403, {})
         if self.path == "/answer":
@@ -140,11 +206,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, {})
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size < 256:
+            if not 0 < size <= 8192:
                 raise ValueError
             opts = json.loads(self.rfile.read(size))
             mode, videos = opts["mode"], opts["videos"]
             zone = opts.get("timezone", "UTC")
+            destination = folder(opts.get("destination", ""))
             ZoneInfo(zone)
             if mode not in ("flight", "device") or type(videos) is not bool:
                 raise ValueError
@@ -158,7 +225,12 @@ class Handler(BaseHTTPRequestHandler):
             if workspace:
                 workspace.cleanup()
             workspace = TemporaryDirectory()
-            env = dict(os.environ, TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
+            output_folder = destination / ("Recording export " + datetime.now().strftime("%Y-%m-%d %H-%M-%S") + " " + uuid4().hex[:5])
+            try:
+                output_folder.mkdir()
+            except OSError:
+                return self.reply(400, {"error":"Destination is not writable"})
+            env = dict(os.environ, TOOLKIT_EXPORT_DIR=str(output_folder), TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
             with log_path.open("wb") as out:
                 worker = subprocess.Popen([sys.executable, "-u", __file__, mode, str(int(videos))],
                                           stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.PIPE, env=env)
