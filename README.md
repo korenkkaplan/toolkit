@@ -23,7 +23,6 @@ Instead of running separate scripts or command-line sequences manually, the tool
 | --- | --- |
 | **REFF & Video Extractor** | Pulls `.reff` logs and screen recordings, auto-corrects out-of-sync device timestamps (e.g., fixing `01_08_2024` back to current dates), and groups related files into flight folders on your Desktop. |
 | **APK Installer** | Scans connected devices, matches appropriate APKs from your `Downloads` folder, displays a pre-installation plan, and handles bulk installs. |
-| **JAR Management** | Establishes SSH connections to manage the remote **Racer Groundlord** application (restart service or deploy updated JARs). |
 | **Folders Reset** | Clears accumulated test data (`REFF` files and screen videos) across all connected devices using Quick Reset or target-specific Custom Reset. |
 
 ---
@@ -44,7 +43,6 @@ racer-team-toolkit/
 │   ├── ui/              # Shared terminal tables, menus, & spinners
 │   ├── reff_extractor/  # REFF extraction & time correction logic
 │   ├── apk_installer/   # Device-to-APK matching & installation
-│   ├── jar_management/  # Remote SSH operations via Paramiko
 │   └── quick_reset/     # Device cleanup logic
 ├── pyproject.toml       # Project configuration & dependencies
 └── README.md

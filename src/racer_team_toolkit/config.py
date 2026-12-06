@@ -118,23 +118,19 @@ SUPPORTED_DEVICE_TYPES = ("RACER", "TABLET", "ISR")
 
 # Main menu settings.
 TOOL_MENU_CHOICES = [
-    "Full Release Update",
     "REFF & Video Extractor",
     "APK Installer",
-    "Ronen Operations",
     "Folders Reset",
     "Exit",
 ]
 APK_INSTALLER_HEADER = "Select a folder to install APKs from:"
 APK_INSTALLER_APPROVAL_CHOICES = ["Yes", "Choose another folder", "Cancel"]
-JAR_MANAGEMENT_HEADER = "Select a JAR management option:"
 REFF_EXTRACTOR_HEADER = "REFF & Video Extractor"
 REFF_EXTRACTOR_CHOICES = [
     "REFF Only",
     "REFF & Videos",
     "Return to Main Menu",
 ]
-JAR_MANAGEMENT_CHOICES = ["Upload JAR", "Restart JAR", "Return to Main Menu"]
 
 
 __all__ = [
@@ -142,8 +138,6 @@ __all__ = [
     "APK_INSTALLER_APPROVAL_CHOICES",
     "AndroidDevice",
     "DESKTOP_PATH",
-    "JAR_MANAGEMENT_CHOICES",
-    "JAR_MANAGEMENT_HEADER",
     "LOCAL_DUMP_DIR",
     "MAX_FLIGHT_TIME_DIFF",
     "MAX_VIDEO_TIME_DIFF",
