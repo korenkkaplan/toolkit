@@ -85,6 +85,21 @@ def extract(mode, include_videos):
         run_extraction(include_videos=include_videos)
 
 
+def reserve_export_folder(destination, mode, videos, zone):
+    prefix = "Reff"
+    if mode == "device":
+        prefix = "Reff_and_videos" if videos else "Reff_only"
+    name = f"{prefix}_{datetime.now(ZoneInfo(zone)):%d-%m-%Y}"
+    number = 1
+    while True:
+        candidate = destination / (name if number == 1 else f"{name}_{number}")
+        try:
+            candidate.mkdir()
+            return candidate
+        except FileExistsError:
+            number += 1
+
+
 class Handler(BaseHTTPRequestHandler):
     def reply(self, status, data, mime="application/json"):
         body = data if isinstance(data, bytes) else json.dumps(data).encode()
@@ -225,12 +240,11 @@ class Handler(BaseHTTPRequestHandler):
             if workspace:
                 workspace.cleanup()
             workspace = TemporaryDirectory()
-            output_folder = destination / ("Recording export " + datetime.now().strftime("%Y-%m-%d %H-%M-%S") + " " + uuid4().hex[:5])
             try:
-                output_folder.mkdir()
+                output_folder = reserve_export_folder(destination, mode, videos, zone)
             except OSError:
                 return self.reply(400, {"error":"Destination is not writable"})
-            env = dict(os.environ, TOOLKIT_EXPORT_DIR=str(output_folder), TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
+            env = dict(os.environ, TOOLKIT_EXPORT_DIR=str(destination), TOOLKIT_RUN_FOLDER=str(output_folder), TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
             with log_path.open("wb") as out:
                 worker = subprocess.Popen([sys.executable, "-u", __file__, mode, str(int(videos))],
                                           stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.PIPE, env=env)
