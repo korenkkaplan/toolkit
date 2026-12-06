@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from datetime import datetime
 from errno import EEXIST, ENOTEMPTY
 from pathlib import Path
+from re import escape, fullmatch
 
 from rich.progress import (
     BarColumn,
@@ -22,6 +23,8 @@ from racer_team_toolkit.reff_extractor.time_adjustment_functions import (
 )
 from racer_team_toolkit.reff_extractor.transfer import pull_reff_files, pull_videos
 from racer_team_toolkit.ui.functions import console
+
+DEVICE_SERIAL_FILE = ".device-serial"
 
 
 def extract_by_device(*, include_videos: bool) -> None:
@@ -50,13 +53,14 @@ def extract_by_device(*, include_videos: bool) -> None:
         console=console,
     ) as progress:
         cleanup.callback(remove_empty_directory, output_dir)
-        for device in devices:
-            device_dir = output_dir / device.name
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for device in sorted(devices, key=lambda device: (device.name, device.serial)):
+            device_dir = get_device_output_dir(output_dir, device.name, device.serial)
             reff_dir = device_dir / "REFF"
-            cleanup.callback(remove_empty_directory, device_dir)
+            cleanup.callback(remove_empty_device_directory, device_dir)
             cleanup.callback(remove_empty_directory, reff_dir)
             reff_dir.mkdir(parents=True, exist_ok=True)
-            reff_task = progress.add_task("REFF: Scanning", device=device.name, total=None)
+            reff_task = progress.add_task("REFF: Scanning", device=device_dir.name, total=None)
             reff_count = pull_reff_files(
                 device, progress, reff_task, destination_dir=str(reff_dir)
             )
@@ -68,7 +72,9 @@ def extract_by_device(*, include_videos: bool) -> None:
                 videos_dir = device_dir / "Videos"
                 cleanup.callback(remove_empty_directory, videos_dir)
                 videos_dir.mkdir(parents=True, exist_ok=True)
-                video_task = progress.add_task("Videos: Scanning", device=device.name, total=None)
+                video_task = progress.add_task(
+                    "Videos: Scanning", device=device_dir.name, total=None
+                )
                 video_count = pull_videos(
                     device, progress, video_task, destination_dir=str(videos_dir)
                 )
@@ -80,6 +86,52 @@ def extract_by_device(*, include_videos: bool) -> None:
         console.print(f"Output folder: {output_dir}", markup=False)
     else:
         console.print("No files were extracted.")
+
+
+def get_device_output_dir(output_dir: Path, device_name: str, serial: str) -> Path:
+    """Reuse this serial's folder or reserve the next available name."""
+
+    folder_pattern = rf"{escape(device_name)}(?:_[1-9]\d*)?"
+    for directory in output_dir.iterdir():
+        if not fullmatch(folder_pattern, directory.name) or directory.is_symlink():
+            continue
+        if not directory.is_dir():
+            continue
+        try:
+            stored_serial = (directory / DEVICE_SERIAL_FILE).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            continue
+        if stored_serial == serial:
+            return directory
+
+    suffix = 0
+    while True:
+        label = f"{device_name}_{suffix}" if suffix else device_name
+        directory = output_dir / label
+        try:
+            directory.mkdir()
+        except FileExistsError:
+            suffix += 1
+            continue
+        try:
+            (directory / DEVICE_SERIAL_FILE).write_text(serial, encoding="utf-8")
+        except OSError:
+            remove_empty_directory(directory)
+            raise
+        return directory
+
+
+def remove_empty_device_directory(directory: Path) -> None:
+    """Remove the serial marker when the device has no exported files."""
+
+    serial_file = directory / DEVICE_SERIAL_FILE
+    try:
+        if any(path != serial_file for path in directory.iterdir()):
+            return
+        serial_file.unlink(missing_ok=True)
+    except FileNotFoundError:
+        return
+    remove_empty_directory(directory)
 
 
 def remove_empty_directory(directory: Path) -> None:
