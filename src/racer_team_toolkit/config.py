@@ -69,8 +69,8 @@ VIDEO_REMOTE_PATHS = (
 # Keep primary-path aliases for existing device configuration and integrations.
 REMOTE_REFF_PATH = REFF_REMOTE_PATHS[0]
 VIDEO_REMOTE_PATH = VIDEO_REMOTE_PATHS[0]
-DISPLAY_ONLY_DEVICE_MODELS = {"djircplus2"}
 DEVICE_MODEL_RULES = {
+    "DJI_ISR_DRONE": ("djircplus2",),
     "ISR": ("rcpad",),
     "RACER": ("djircplus",),
     "TABLET": ("smx",),
@@ -105,6 +105,13 @@ DEVICE_TYPE_CONFIGS = {
         apk_name_pattern="app-flytogether-redcat-blackwidow-debug*.apk",
         package_name="io.eyesatop.apps.dynamic_areal_control",
     ),
+     "DJI_ISR_DRONE": DeviceTypeConfig(
+            name="DJI Drone",
+            remote_log_path=REMOTE_REFF_PATH,
+            file_prefix="DJI-ISR-Drone",
+            apk_name_pattern="Ronen Pilot DJI*.apk",
+            package_name="io.eyesatop.apps.flytogethermsdk5",
+        ),
 }
 
 # REFF extraction settings.
