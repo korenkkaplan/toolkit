@@ -73,48 +73,20 @@ jobs:
             --add-binary "$platformTools\AdbWinUsbApi.dll;." `
             src/racer_team_toolkit/main.py
 
-      - name: Build GUI executable
-        shell: pwsh
-        run: |
-          $platformTools = Join-Path $env:ANDROID_HOME "platform-tools"
-
-          uv run pyinstaller `
-            --clean `
-            --onefile `
-            --windowed `
-            --name racer-team-toolkit-gui `
-            --icon "assets/racer-team-toolkit.ico" `
-            --add-data ".env;." `
-            --add-binary "$platformTools\adb.exe;." `
-            --add-binary "$platformTools\AdbWinApi.dll;." `
-            --add-binary "$platformTools\AdbWinUsbApi.dll;." `
-            src/racer_team_toolkit/gui/main.py
-
-      - name: Verify executables exist
+      - name: Verify CLI executable
         shell: pwsh
         run: |
           if (-not (Test-Path "dist\racer-team-toolkit.exe")) {
               throw "CLI executable was not created"
           }
 
-          if (-not (Test-Path "dist\racer-team-toolkit-gui.exe")) {
-              throw "GUI executable was not created"
-          }
-
-          Write-Host "Both Windows executables were created successfully."
+          Write-Host "The Windows CLI executable was created successfully."
 
       - name: Upload CLI executable
         uses: actions/upload-artifact@v4
         with:
           name: racer-team-toolkit-cli-windows
           path: dist/racer-team-toolkit.exe
-          if-no-files-found: error
-
-      - name: Upload GUI executable
-        uses: actions/upload-artifact@v4
-        with:
-          name: racer-team-toolkit-gui-windows
-          path: dist/racer-team-toolkit-gui.exe
           if-no-files-found: error
 
   build-macos:

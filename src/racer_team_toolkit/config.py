@@ -64,12 +64,14 @@ VIDEO_REMOTE_PATHS = (
     "/sdcard/Eyesatop-Records/Videos/Full-Screen",
     "/sdcard/Eyesatop-Records/Videos/Camera-Only",
     "/sdcard/Eyesatop-Records/Screen-Videos",
+    "/sdcard/Eyesatop-Records/Attack-Recordings",
 )
 
 # Keep primary-path aliases for existing device configuration and integrations.
 REMOTE_REFF_PATH = REFF_REMOTE_PATHS[0]
 VIDEO_REMOTE_PATH = VIDEO_REMOTE_PATHS[0]
 DEVICE_MODEL_RULES = {
+    "DJI_ISR_DRONE": ("djircplus2",),
     "ISR": ("rcpad",),
     "RACER": ("djircplus",),
     "TABLET": ("smx",),
@@ -104,6 +106,13 @@ DEVICE_TYPE_CONFIGS = {
         apk_name_pattern="app-flytogether-redcat-blackwidow-debug*.apk",
         package_name="io.eyesatop.apps.dynamic_areal_control",
     ),
+     "DJI_ISR_DRONE": DeviceTypeConfig(
+            name="DJI Drone",
+            remote_log_path=REMOTE_REFF_PATH,
+            file_prefix="DJI-ISR-Drone",
+            apk_name_pattern="Ronen Pilot DJI*.apk",
+            package_name="io.eyesatop.apps.flytogethermsdk5",
+        ),
 }
 
 # REFF extraction settings.
@@ -119,24 +128,20 @@ SUPPORTED_DEVICE_TYPES = ("RACER", "TABLET", "ISR")
 # Main menu settings.
 DEVICE_EXTRACTOR_MENU_LABEL = "REFF & Video Extractor (New)"
 TOOL_MENU_CHOICES = [
-    "Full Release Update",
     "REFF & Video Extractor",
     "APK Installer",
-    "Ronen Operations",
     "Folders Reset",
     DEVICE_EXTRACTOR_MENU_LABEL,
     "Exit",
 ]
 APK_INSTALLER_HEADER = "Select a folder to install APKs from:"
 APK_INSTALLER_APPROVAL_CHOICES = ["Yes", "Choose another folder", "Cancel"]
-JAR_MANAGEMENT_HEADER = "Select a JAR management option:"
 REFF_EXTRACTOR_HEADER = "REFF & Video Extractor"
 REFF_EXTRACTOR_CHOICES = [
     "REFF Only",
     "REFF & Videos",
     "Return to Main Menu",
 ]
-JAR_MANAGEMENT_CHOICES = ["Upload JAR", "Restart JAR", "Return to Main Menu"]
 
 
 __all__ = [
@@ -144,8 +149,6 @@ __all__ = [
     "APK_INSTALLER_APPROVAL_CHOICES",
     "AndroidDevice",
     "DESKTOP_PATH",
-    "JAR_MANAGEMENT_CHOICES",
-    "JAR_MANAGEMENT_HEADER",
     "LOCAL_DUMP_DIR",
     "MAX_FLIGHT_TIME_DIFF",
     "MAX_VIDEO_TIME_DIFF",

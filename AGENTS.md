@@ -14,12 +14,11 @@ Keep every technical fact. Drop every word that isn't one.
 
 ## Project
 
-Internal terminal toolkit (plus PySide6 GUI) bundling Racer Team workflows: REFF/video extraction, APK install, SSH JAR management, quick reset.
+Internal terminal toolkit bundling Racer Team workflows: REFF/video extraction, APK install, quick reset.
 
 - Entry point: `src/racer_team_toolkit/main.py` → `main()`. Menu routed via `TOOL_MENU_CHOICES` in `config.py`.
-- GUI entry point: `racer_team_toolkit.gui.main:main`.
-- Tooling: **uv** only (`uv sync`, `uv run racer-team-toolkit`). Never add a dependency without approval.
-- Stack: Python 3.12, `rich` + `questionary` for TUI, `paramiko` for SSH, `pyside6` for GUI.
+- Tooling: **uv** only (`uv sync`, `uv run toolkit`). Never add a dependency without approval.
+- Stack: Python 3.12, `rich` + `questionary` for TUI, `paramiko` for SSH.
 
 ## Layout
 
@@ -31,13 +30,10 @@ src/racer_team_toolkit/
 ├── ui/                # shared tables, menus, spinners, connection monitor
 ├── reff_extractor/    # REFF extraction + timestamp correction
 ├── apk_installer/     # device↔APK matching + install
-├── jar_management/    # remote Groundlord JAR ops
 ├── quick_reset/       # device cleanup
-├── full_release_update/
 ├── imu_recordings/
 ├── auth/
 ├── ssh/
-├── gui/
 └── multithreading/
 ```
 
@@ -58,7 +54,7 @@ Never read `build/`, `dist/`, `__pycache__/`, `assets/`, or `uv.lock`.
 uv run ruff check . && uv run pytest -q -m "not reff_integration and not adb_integration"
 ```
 
-Baseline: 73 tests collected, 14 deselected. One pre-existing `E501` at `src/racer_team_toolkit/adb/functions.py:21` — ignore it; don't fix unrelated lint.
+One pre-existing `E501` at `src/racer_team_toolkit/adb/functions.py:21` — ignore it; don't fix unrelated lint.
 
 ## When work is done
 

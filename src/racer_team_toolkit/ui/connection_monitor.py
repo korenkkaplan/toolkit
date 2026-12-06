@@ -1,23 +1,20 @@
-"""Event-driven Android tracking and menu-only SSH checks."""
+"""Event-driven Android device tracking."""
 
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from threading import Condition, Event, Lock, Thread
-from time import monotonic
+from threading import Event, Lock, Thread
 from typing import BinaryIO
 
 from racer_team_toolkit.adb.device_detection import DeviceType, classify_device
 from racer_team_toolkit.adb.functions import get_adb_executable, get_subprocess_creation_flags
 from racer_team_toolkit.config import DEVICE_TYPE_CONFIGS
-from racer_team_toolkit.ssh.functions import is_ssh_server_reachable
 
 
 @dataclass(frozen=True)
 class ConnectionState:
     android_names: tuple[str, ...] | None = None
     adb_error: bool = False
-    ronen_connected: bool | None = None
 
 
 def read_device_snapshot(stream: BinaryIO) -> str:
@@ -66,9 +63,7 @@ def device_names(snapshot: str) -> tuple[str, ...]:
 class ConnectionMonitor:
     """Cache tracker events; workers never print or modify the menu layout."""
 
-    def __init__(
-        self, *, tracker_factory=None, ssh_probe=None, restart_delay=1.0, ssh_interval=5.0
-    ):
+    def __init__(self, *, tracker_factory=None, restart_delay=1.0):
         self._stop = Event()
         self._lock = Lock()
         self._state = ConnectionState()
@@ -76,14 +71,7 @@ class ConnectionMonitor:
         self._tracker_factory = tracker_factory or self._start_tracker
         self._tracker_lock = Lock()
         self._tracker = None
-        self._menu_condition = Condition()
-        self._menu_active = False
-        self._menu_generation = 0
-        self._ssh_probe = ssh_probe or (lambda: is_ssh_server_reachable(timeout=2.0))
-        self._threads = [
-            Thread(target=self._track_android, args=(restart_delay,), daemon=True),
-            Thread(target=self._poll_ssh, args=(ssh_interval,), daemon=True),
-        ]
+        self._thread = Thread(target=self._track_android, args=(restart_delay,), daemon=True)
 
     @staticmethod
     def _start_tracker():
@@ -102,14 +90,6 @@ class ConnectionMonitor:
     def set_notify(self, callback: Callable[[], None] | None) -> None:
         with self._lock:
             self._notify = callback
-
-    def set_menu_active(self, active: bool) -> None:
-        """Wake SSH monitoring on entry; prevent new checks after leaving."""
-        with self._menu_condition:
-            if active != self._menu_active:
-                self._menu_active = active
-                self._menu_generation += 1
-                self._menu_condition.notify_all()
 
     def _publish(self, **changes) -> None:
         with self._lock:
@@ -166,47 +146,14 @@ class ConnectionMonitor:
             if self._stop.wait(restart_delay):
                 break
 
-    def _poll_ssh(self, interval):
-        next_check = 0.0
-        generation = -1
-        while not self._stop.is_set():
-            with self._menu_condition:
-                while not self._stop.is_set():
-                    if not self._menu_active:
-                        self._menu_condition.wait()
-                        continue
-                    if generation != self._menu_generation:
-                        generation = self._menu_generation
-                        next_check = 0.0
-                    remaining = next_check - monotonic()
-                    if remaining <= 0:
-                        break
-                    self._menu_condition.wait(timeout=remaining)
-                if self._stop.is_set():
-                    return
-            # Never hold a UI lock across network I/O. One in-flight probe may
-            # finish after menu exit, but no new probes start while paused.
-            try:
-                connected = bool(self._ssh_probe())
-            except Exception:
-                connected = False
-            with self._menu_condition:
-                if self._menu_active and generation == self._menu_generation:
-                    self._publish(ronen_connected=connected)
-            next_check = monotonic() + interval
-
     def __enter__(self):
-        for thread in self._threads:
-            thread.start()
+        self._thread.start()
         return self
 
     def __exit__(self, *_):
         self.set_notify(None)
         self._stop.set()
-        with self._menu_condition:
-            self._menu_condition.notify_all()
         with self._tracker_lock:
             if self._tracker is not None:
                 self._terminate_tracker(self._tracker)
-        for thread in self._threads:
-            thread.join(timeout=2.5)
+        self._thread.join(timeout=2.5)
