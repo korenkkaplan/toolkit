@@ -1,0 +1,11 @@
+services:
+  toolkit:
+    image: ghcr.io/korenkaplan/toolkit-web:preview
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    network_mode: host
+    environment:
+      ADB_SERVER_SOCKET: tcp:127.0.0.1:5037
+    volumes:
+      - ./exports:/data/Desktop
