@@ -16,28 +16,62 @@ nav{gap:8px;margin:32px 0 30px}nav button{background:var(--card);border:0;min-wi
 #extract h4{font-weight:550;font-size:18px;margin:44px 0 18px}table{width:100%;border-collapse:collapse;text-align:start}td,th{text-align:start;padding:14px 12px}th{background:var(--soft);color:var(--sub);font-weight:500;font-size:13px}td:last-child{color:var(--sub)}
 #extract aside{display:flex;flex-direction:column;gap:8px}#extract aside h3{margin-bottom:20px}#extract aside>label,legend{font-size:14px;color:var(--sub);padding:0;font-weight:500}#videos,.modes{width:100%;background:var(--soft);border:0;border-radius:7px;min-height:43px}#extract fieldset{margin:12px 0 22px}.modes{display:flex;padding:3px}.modes label{flex:1;text-align:center;cursor:pointer;position:relative}.modes label:has(:checked){border-radius:6px;background:var(--blue);color:white}.modes input{position:absolute;opacity:0}.modes label:focus-within{outline:2px solid #84a9ff}#start{margin-top:auto;width:100%;height:48px;text-align:start}#log:empty,#job:empty{display:none}
 @media(max-width:730px){main{padding:26px 16px}.grid{grid-template-columns:1fr}nav button,nav button:first-child{min-width:0}#extract article,#extract aside{min-height:0}header small{display:none}}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(460px,92vw)}dialog::backdrop{background:#071023aa}dialog button{max-width:100%;overflow-wrap:anywhere}dialog h2{margin-bottom:12px}</style><header><strong>AITAN</strong><span>/　 Racer Team Toolkit</span><small data-t="Local workspace|סביבת עבודה מקומית"></small><button id="theme"></button><button id="language"></button></header><main><h1>Racer Team Toolkit</h1><div class="row" id="devices"></div><nav></nav>
-<section id="extract" class="grid"><article><h2 data-t="REFF & video extractor|חילוץ REFF וסרטונים"></h2><p id="description"></p><h4 id="previewTitle"></h4><table><thead><tr><th id="firstCol"></th><th id="secondCol"></th></tr></thead><tbody id="preview"></tbody></table><p id="job" role="status"></p></article><aside><h3 data-t="Export settings|הגדרות ייצוא"></h3><label for="videos" data-t="Include|קבצים לייצוא"></label><select id="videos"><option value="yes" data-t="REFF & videos|REFF וסרטונים"></option><option value="no" data-t="REFF only|REFF בלבד"></option></select><fieldset><legend data-t="Organize by|קיבוץ לפי"></legend><div class="modes"><label><input type="radio" name="mode" value="flight" checked><span data-t="By flight|לפי טיסה"></span></label><label><input type="radio" name="mode" value="device"><span data-t="By device|לפי מכשיר"></span></label></div></fieldset><button class="primary" id="start" disabled data-t="Extract files|חילוץ קבצים"></button></aside></section>
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(460px,92vw)}dialog::backdrop{background:#071023aa}dialog button{max-width:100%;overflow-wrap:anywhere}dialog h2{margin-bottom:12px}#extract .wizard{max-width:880px;margin:auto;padding:clamp(22px,4vw,44px)}.steps{display:flex;gap:7px}.steps span{height:4px;background:var(--soft);border-radius:5px;flex:1}.steps span.done{background:var(--blue)}#stepCount{margin:22px 0 5px;font-size:14px}.fields{margin:28px 0;display:grid;grid-template-columns:1fr 1fr;gap:24px}.fields>label{padding:0}.fields select,.fields .modes,#sources{margin-top:8px}.fields select{display:block;width:100%;background:var(--soft)}#extract .fields fieldset{margin:0}#extract #start{width:auto;margin-top:0}#streams,#finish{margin-top:25px}.stream{margin:16px 0;padding:16px;background:var(--soft);border-radius:12px}.track{background:var(--card);height:9px;border-radius:10px;overflow:hidden;margin:10px 0}.fill{height:100%;transition:width .5s;background:repeating-linear-gradient(115deg,#456cdb 0 10px,#678cf3 10px 20px);background-size:44px 100%;animation:flow 1s linear infinite}@keyframes flow{to{background-position:44px 0}}@media(prefers-reduced-motion:reduce){.fill{animation:none;transition:none}}#go{display:inline-block;background:var(--blue);color:white;text-decoration:none;border-radius:8px;padding:10px 18px}#finish .row{margin-top:20px}@media(max-width:640px){.fields{grid-template-columns:1fr}}
+</style><header><strong>AITAN</strong><span>/　 Racer Team Toolkit</span><small data-t="Local workspace|סביבת עבודה מקומית"></small><button id="theme"></button><button id="language"></button></header><main><h1>Racer Team Toolkit</h1><div class="row" id="devices"></div><nav></nav>
+<section id="extract"><article class="wizard">
+<div class="steps" aria-label="Progress"><span></span><span></span><span></span></div>
+<p id="stepCount"></p><h2 id="wizardTitle"></h2>
+<div id="setup"><div class="fields"><fieldset><legend data-t="Organize by|קיבוץ לפי"></legend><div class="modes"><label><input type="radio" name="mode" value="flight" checked><span data-t="By flight|לפי טיסה"></span></label><label><input type="radio" name="mode" value="device"><span data-t="By device|לפי מכשיר"></span></label></div></fieldset>
+<label><span data-t="Include|קבצים לייצוא"></span><select id="videos"><option value="yes" data-t="REFF & videos|REFF וסרטונים"></option><option value="no" data-t="REFF only|REFF בלבד"></option></select></label>
+<label><span data-t="Destination folder|תיקיית יעד"></span><select id="destination"></select></label>
+<div><span data-t="Source devices|מכשירי מקור"></span><div id="sources" class="row"></div></div></div>
+<button id="start" class="primary" disabled data-t="Start extraction|התחלת חילוץ"></button></div>
+<div id="progressView" hidden><div id="streams"></div></div>
+<div id="finish" hidden><p id="summary"></p><p><bdi id="savedPath"></bdi></p><div class="row"><a href="/output" target="_blank" rel="noopener" id="go" data-t="Go to folder|מעבר לתיקייה"></a><button id="again" data-t="New extraction|חילוץ חדש"></button></div></div>
+<p id="job" role="status"></p></article></section>
 <section id="apk" hidden><article><h2 data-t="APK package review|סקירת חבילות APK"></h2><p data-t="Select local packages to review their names and sizes. Installation is available in the CLI.|בחרו חבילות מקומיות להצגת שמות וגדלים. ההתקנה זמינה דרך ה־CLI."></p><input id="packages" type="file" multiple accept=".apk"><pre id="files"></pre></article></section>
 <section id="reset" hidden><article><h2 data-t="Folders reset|איפוס תיקיות"></h2><p data-t="Select devices and recording folders. Files in the selected folders will be permanently deleted.|בחרו מכשירים ותיקיות הקלטה. הקבצים בתיקיות הנבחרות יימחקו לצמיתות."></p><button id="quick" data-t="Quick reset · select all|איפוס מהיר · בחירת הכול"></button><div id="targets"></div><label><input id="reff" type="checkbox" checked> REFF</label><label><input id="clips" type="checkbox" checked><span data-t="Screen videos|הקלטות מסך"></span></label><br><button id="clean" class="primary" data-t="Review reset|בדיקת האיפוס"></button><p id="result" role="status"></p></article></section></main><dialog id="prompt" aria-labelledby="promptTitle"><h2 id="promptTitle"></h2><p id="promptBody"></p><div class="row" id="choices"></div><p id="answerError" role="status"></p></dialog>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 let hebrew=localStorage.lang==='he',dark=localStorage.theme?localStorage.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,tab='extract',busy=false;
 const t=s=>s.split('|')[hebrew?1:0], titles={extract:'Extractor|חילוץ',apk:'APK packages|חבילות APK',reset:'Folders reset|איפוס תיקיות'};
-function updatePreview(){
- const flight=$('[name=mode]:checked').value==='flight';
- $('#description').textContent=flight?t('Collect recordings and group related files by flight.|איסוף הקלטות וקיבוץ קבצים לפי טיסה.'):t('Export recordings organized by device.|ייצוא הקלטות לפי מכשיר.');
- $('#previewTitle').textContent=flight?t('Export preview|תצוגה מקדימה'):t('Devices|מכשירים');
- $('#firstCol').textContent=flight?t('Output folder|תיקיית פלט'):t('Device|מכשיר');
- $('#secondCol').textContent=flight?t('Contents|תוכן'):t('Connection|חיבור');
- const names=[...document.querySelectorAll('#devices .online')].map(el=>el.textContent.replace(/^● /,''));
- const contents=$('#videos').value==='yes'?t('REFF + screen video|REFF והקלטת מסך'):'REFF';
- const rows=flight?[[t('Flight folder (per flight)|תיקייה לכל טיסה'),contents]]:names.map(name=>[name,t('Connected|מחובר')]);
- if(!rows.length)rows.push([t('Waiting for a device…|ממתין למכשיר…'),'—']);
- const body=$('#preview');body.replaceChildren();
- for(const values of rows){const row=body.insertRow();for(const value of values)row.insertCell().textContent=value}
+let lastState=null, dismissed='', destination='';
+const destinationSelect=$('#destination');
+async function listFolders(path){
+ const r=await fetch('/folders?path='+encodeURIComponent(path));
+ if(!r.ok)throw Error();
+ const data=await r.json();
+ const parts=path.split('/').filter(Boolean);
+ const ancestors=['',...parts.map((_,i)=>parts.slice(0,i+1).join('/'))];
+ destinationSelect.replaceChildren(...[...ancestors,...data.folders].map(value=>new Option('Desktop'+(value?' / '+value:''),value)));
+ destinationSelect.value=destination=path;
 }
-$('#extract').addEventListener('change',updatePreview);
+destinationSelect.onchange=()=>listFolders(destinationSelect.value).catch(()=>{destinationSelect.value=destination;$('#job').textContent=t('Folder unavailable|התיקייה אינה זמינה')});
+listFolders('').catch(()=>destinationSelect.add(new Option('Desktop','')));
+function updatePreview(){
+ const s=lastState||{},finished=s.code!=null && s.output!==dismissed;
+ const step=s.running?2:finished?3:1;
+ $('#stepCount').textContent=t('Step|שלב')+' '+step+' / 3';
+ all('.steps span').forEach((n,i)=>n.classList.toggle('done',i<step));
+ $('#setup').hidden=step!==1;$('#progressView').hidden=step!==2;$('#finish').hidden=step!==3;
+ const partial=s.transfers?.some(x=>x.failed);
+ const success=s.code===0 && s.saved>0 && !partial;
+ $('#wizardTitle').textContent=step===1?t('Set up extraction|הגדרת חילוץ'):step===2?t('Transferring recordings|העברת הקלטות'):success?t('✓  Extraction complete|✓  החילוץ הושלם'):s.code===2?t('Export cancelled|הייצוא בוטל'):s.code||partial?t('Export incomplete|הייצוא לא הושלם'):t('No files extracted|לא חולצו קבצים');
+ $('#sources').replaceChildren(...(s.sources||[]).map(name=>{const el=document.createElement('bdi');el.className='online';el.textContent='● '+name;return el}));
+ if(!$('#sources').children.length)$('#sources').textContent=t('Waiting for a device…|ממתין למכשיר…');
+ $('#streams').replaceChildren();
+ if(step===2){
+ if(!s.transfers?.length)$('#streams').textContent=t('Scanning recordings…|סורק הקלטות…');
+ for(const f of s.transfers||[]){
+ const card=document.createElement('div');card.className='stream';
+ const title=document.createElement('strong');title.textContent=f.device+' · '+f.kind;
+ const rail=document.createElement('div');rail.className='track';const fill=document.createElement('div');fill.className='fill';fill.style.width=(100*Math.min(1,f.size/Math.max(1,f.expected)))+'%';rail.append(fill);
+ const meta=document.createElement('small');meta.textContent=f.name+' · '+f.index+' / '+f.count+' · '+(f.speed/1e6).toFixed(1)+' MB/s';
+ card.append(title,rail,meta);$('#streams').append(card)}
+ }
+ if(step===3){$('#summary').textContent=(s.saved||0)+' '+t('files saved|קבצים נשמרו');$('#savedPath').textContent='Desktop / '+s.output;$('#go').hidden=!s.saved}
+}
+$('#again').onclick=()=>{dismissed=lastState.output;$('#job').textContent='';updatePreview()};
 function render(){updatePreview();document.documentElement.dir=hebrew?'rtl':'ltr';document.documentElement.lang=hebrew?'he':'en';document.documentElement.classList.toggle('dark',dark);$('#theme').textContent=dark?t('Light mode|מצב בהיר'):t('Dark mode|מצב כהה');$('#language').textContent=hebrew?'English':'עברית';all('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));$('nav').replaceChildren();for(const [key,name] of Object.entries(titles)){const b=document.createElement('button');b.textContent=t(name);b.classList.toggle('active',key===tab);b.onclick=()=>{tab=key;render();if(key==='reset')loadTargets()};$('nav').append(b);$('#'+key).hidden=key!==tab}}
 $('#theme').onclick=()=>{dark=!dark;localStorage.theme=dark?'dark':'light';render()};$('#language').onclick=()=>{hebrew=!hebrew;localStorage.lang=hebrew?'he':'en';render()};render();
 async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(t('Request failed|הבקשה נכשלה')+' ('+r.status+')');return r.json()}
@@ -63,8 +97,8 @@ function showQuestion(q){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>submitAnswer(index===labels.length?null:index);$('#choices').append(b)}
  if(!modal.open)modal.showModal();
 }
-async function refresh(){try{const r=await fetch('/state');if(!r.ok)throw Error();const s=await r.json();$('#devices').replaceChildren();for(const name of s.devices){const el=document.createElement('bdi');const ready=!/\((offline|unauthorized)\)$/.test(name);el.className=ready?'online':'';el.textContent=(ready?'● ':'○ ')+name;$('#devices').append(el)}if(!s.devices.length)$('#devices').textContent=s.error?t('ADB unavailable|אין חיבור ל־ADB'):t('Waiting for a device…|ממתין למכשיר…');$('#start').disabled=s.running||!$('.online');showQuestion(s.question);if(s.running||s.code!==null)$('#job').textContent=s.question?t('Waiting for your answer|ממתין לתשובה'):s.running?t('Extracting…|מחלץ…'):s.code===2?t('Export cancelled|הייצוא בוטל'):s.code===0?t('Run finished|הפעולה הסתיימה'):t('Export stopped|החילוץ נעצר')}catch{$('#devices').textContent=t('Service unavailable|השירות אינו זמין');$('#start').disabled=true}updatePreview();setTimeout(refresh,1500)}refresh();
-$('#start').onclick=async()=>{try{$('#start').disabled=true;await post('/extract',{timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:$('[name=mode]:checked').value,videos:$('#videos').value==='yes'})}catch(e){$('#job').textContent=e.message}};
+async function refresh(){try{const r=await fetch('/state');if(!r.ok)throw Error();const s=await r.json();$('#devices').replaceChildren();for(const name of s.devices){const el=document.createElement('bdi');const ready=!/\((offline|unauthorized)\)$/.test(name);el.className=ready?'online':'';el.textContent=(ready?'● ':'○ ')+name;$('#devices').append(el)}if(!s.devices.length)$('#devices').textContent=s.error?t('ADB unavailable|אין חיבור ל־ADB'):t('Waiting for a device…|ממתין למכשיר…');$('#start').disabled=s.running||!s.sources?.length;showQuestion(s.question);lastState=s;$('#job').textContent=s.question?t('Waiting for your answer|ממתין לתשובה'):''}catch{$('#devices').textContent=t('Service unavailable|השירות אינו זמין');$('#start').disabled=true}updatePreview();setTimeout(refresh,1500)}refresh();
+$('#start').onclick=async()=>{try{$('#start').disabled=true;await post('/extract',{destination,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:$('[name=mode]:checked').value,videos:$('#videos').value==='yes'})}catch(e){$('#job').textContent=e.message}};
 $('#packages').onchange=e=>$('#files').textContent=[...e.target.files].map(f=>f.name+'   '+(f.size/1048576).toFixed(1)+' MB').join('\n');
 async function loadTargets(){const root=$('#targets');root.replaceChildren();try{const response=await fetch('/reset/devices');if(!response.ok)throw Error();for(const d of await response.json()){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=d.serial;l.append(i,document.createTextNode(d.name+' · '+d.serial));root.append(l)}if(!root.children.length)root.textContent=t('No supported devices|אין מכשירים נתמכים')}catch{root.textContent=t('Device lookup failed|איתור המכשירים נכשל')}}
 $('#quick').onclick=()=>{all('#targets input').forEach(i=>i.checked=true);$('#reff').checked=true;$('#clips').checked=true;$('#result').textContent=t('All listed devices and recording folders selected. Review before resetting.|כל המכשירים והתיקיות שברשימה נבחרו. בדקו לפני האיפוס.')};
