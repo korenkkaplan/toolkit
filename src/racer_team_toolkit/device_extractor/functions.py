@@ -35,7 +35,8 @@ def extract_by_device(*, include_videos: bool) -> None:
         console.print("[yellow]No devices with valid file timestamps remain.[/yellow]")
         return
 
-    output_dir = Path(DESKTOP_PATH) / f"Reff_and_videos_{datetime.now():%d-%m-%Y}"
+    folder_prefix = "Reff_and_videos" if include_videos else "Reff_only"
+    output_dir = Path(DESKTOP_PATH) / f"{folder_prefix}_{datetime.now():%d-%m-%Y}"
     with Progress(
         SpinnerColumn(),
         TextColumn("{task.fields[device]}"),
