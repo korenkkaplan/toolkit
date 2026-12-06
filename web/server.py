@@ -42,6 +42,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {})
         if self.path == "/":
             return self.reply(200, (ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/reset/devices":
+            from racer_team_toolkit.adb import get_connected_android_devices
+            return self.reply(200, [{"serial": d.serial, "name": d.name} for d in get_connected_android_devices()])
         if self.path != "/state":
             return self.reply(404, {})
         snap = self.server.monitor.snapshot()
@@ -60,6 +63,28 @@ class Handler(BaseHTTPRequestHandler):
         global worker
         if not self.local_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
             return self.reply(403, {})
+        if self.path == "/reset":
+            from racer_team_toolkit.adb import get_connected_android_devices
+            from racer_team_toolkit.quick_reset.functions import reset_devices
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 8192:
+                    raise ValueError
+                plan = json.loads(self.rfile.read(size))
+                if not isinstance(plan, dict) or not plan or any(
+                    not isinstance(v, list) or not v or not set(v) <= {"reff","videos"} for v in plan.values()
+                ):
+                    raise ValueError
+            except (ValueError, TypeError):
+                return self.reply(400, {"error":"Invalid cleanup scope"})
+            with LOCK:
+                if worker and worker.poll() is None:
+                    return self.reply(409, {"error":"Export in progress"})
+                devices = [d for d in get_connected_android_devices() if d.serial in plan]
+                if {d.serial for d in devices} != set(plan):
+                    return self.reply(409, {"error":"Device selection changed"})
+                results = reset_devices(devices, {k:set(v) for k,v in plan.items()})
+                return self.reply(200, {"ok": all(r.succeeded for r in results)})
         if self.path != "/extract":
             return self.reply(404, {})
         try:
