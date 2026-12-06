@@ -1,6 +1,8 @@
 """Transfer today's recordings directly into folders named for each device."""
 
+from contextlib import ExitStack
 from datetime import datetime
+from errno import EEXIST, ENOTEMPTY
 from pathlib import Path
 
 from rich.progress import (
@@ -37,7 +39,7 @@ def extract_by_device(*, include_videos: bool) -> None:
 
     folder_prefix = "Reff_and_videos" if include_videos else "Reff_only"
     output_dir = Path(DESKTOP_PATH) / f"{folder_prefix}_{datetime.now():%d-%m-%Y}"
-    with Progress(
+    with ExitStack() as cleanup, Progress(
         SpinnerColumn(),
         TextColumn("{task.fields[device]}"),
         TextColumn("{task.description}"),
@@ -47,9 +49,12 @@ def extract_by_device(*, include_videos: bool) -> None:
         TransferSpeedColumn(),
         console=console,
     ) as progress:
+        cleanup.callback(remove_empty_directory, output_dir)
         for device in devices:
             device_dir = output_dir / device.name
             reff_dir = device_dir / "REFF"
+            cleanup.callback(remove_empty_directory, device_dir)
+            cleanup.callback(remove_empty_directory, reff_dir)
             reff_dir.mkdir(parents=True, exist_ok=True)
             reff_task = progress.add_task("REFF: Scanning", device=device.name, total=None)
             reff_count = pull_reff_files(
@@ -61,6 +66,7 @@ def extract_by_device(*, include_videos: bool) -> None:
 
             if include_videos:
                 videos_dir = device_dir / "Videos"
+                cleanup.callback(remove_empty_directory, videos_dir)
                 videos_dir.mkdir(parents=True, exist_ok=True)
                 video_task = progress.add_task("Videos: Scanning", device=device.name, total=None)
                 video_count = pull_videos(
@@ -70,4 +76,19 @@ def extract_by_device(*, include_videos: bool) -> None:
                     video_task, total=1, completed=1, description=f"Videos: {video_count} files"
                 )
 
-    console.print(f"Output folder: {output_dir}", markup=False)
+    if output_dir.is_dir():
+        console.print(f"Output folder: {output_dir}", markup=False)
+    else:
+        console.print("No files were extracted.")
+
+
+def remove_empty_directory(directory: Path) -> None:
+    """Remove an empty extraction folder while preserving any existing files."""
+
+    try:
+        directory.rmdir()
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        if error.errno not in (EEXIST, ENOTEMPTY):
+            console.print(f"Could not clean up {directory}: {error}", style="yellow", markup=False)
