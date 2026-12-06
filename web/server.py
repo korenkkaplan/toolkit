@@ -3,6 +3,9 @@ import json
 import os
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -15,7 +18,36 @@ worker = None
 log_path = Path("/tmp/toolkit-export.log")
 
 
+workspace = None
+
+
+def question(kind, choices):
+    """Publish one question atomically and wait for its validated browser answer."""
+    path = Path(os.environ["TOOLKIT_QUESTION_DIR"]) / "question.json"
+    payload = {"id": uuid4().hex, "kind": kind, "choices": list(choices)}
+    staging = path.with_suffix(".tmp")
+    staging.write_text(json.dumps(payload))
+    staging.replace(path)
+    answer = sys.stdin.readline()
+    if not answer:
+        raise SystemExit(2)
+    index = json.loads(answer)
+    if index is None:
+        raise SystemExit(2)
+    return payload["choices"][index]
+
+
 def extract(mode, include_videos):
+    from racer_team_toolkit.reff_extractor import custom_naming, time_adjustment_functions
+
+    def choose_name(message, choices):
+        return question("name", choices)
+
+    def approve_correction():
+        return question("clock", ["skip", "apply"]) == "apply"
+
+    custom_naming.select_menu = choose_name
+    time_adjustment_functions.ask_apply_time_corrections = approve_correction
     if mode == "device":
         from racer_team_toolkit.device_extractor.functions import extract_by_device
         extract_by_device(include_videos=include_videos)
@@ -51,18 +83,37 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             code = worker.poll() if worker else None
             running = worker is not None and code is None
-            tail = ""
-            if worker:
-                with log_path.open("rb") as stream:
-                    stream.seek(max(0, stream.seek(0, 2) - 5000))
-                    tail = stream.read().decode(errors="replace")
+            path = Path(workspace.name) / "question.json" if workspace else None
+            pending = json.loads(path.read_text()) if running and path and path.exists() else None
         self.reply(200, dict(devices=snap.android_names or [], error=snap.adb_error,
-                             running=running, code=code, log=tail))
+                             running=running, code=code, question=pending))
 
     def do_POST(self):
-        global worker
+        global worker, workspace
         if not self.local_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
             return self.reply(403, {})
+        if self.path == "/answer":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 512:
+                    raise ValueError
+                answer = json.loads(self.rfile.read(size))
+                with LOCK:
+                    path = Path(workspace.name) / "question.json" if workspace else None
+                    if not path or not path.exists() or worker.poll() is not None:
+                        return self.reply(409, {})
+                    pending = json.loads(path.read_text())
+                    if pending["id"] != answer["id"]:
+                        return self.reply(409, {})
+                    index = answer["index"]
+                    if index is not None and (type(index) is not int or not 0 <= index < len(pending["choices"])):
+                        raise ValueError
+                    path.unlink()
+                    worker.stdin.write((json.dumps(index) + "\n").encode())
+                    worker.stdin.flush()
+            except (KeyError, ValueError, TypeError, BrokenPipeError):
+                return self.reply(400, {})
+            return self.reply(200, {"ok": True})
         if self.path == "/reset":
             from racer_team_toolkit.adb import get_connected_android_devices
             from racer_team_toolkit.quick_reset.functions import reset_devices
@@ -93,18 +144,24 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             opts = json.loads(self.rfile.read(size))
             mode, videos = opts["mode"], opts["videos"]
+            zone = opts.get("timezone", "UTC")
+            ZoneInfo(zone)
             if mode not in ("flight", "device") or type(videos) is not bool:
                 raise ValueError
-        except (KeyError, ValueError, TypeError):
+        except (KeyError, ValueError, TypeError, ZoneInfoNotFoundError):
             return self.reply(400, {"error":"Invalid export options"})
         with LOCK:
             if worker and worker.poll() is None:
                 return self.reply(409, {"error":"An export is already running"})
             if not self.server.monitor.snapshot().android_names:
                 return self.reply(409, {"error":"Attach an authorized Android device"})
+            if workspace:
+                workspace.cleanup()
+            workspace = TemporaryDirectory()
+            env = dict(os.environ, TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
             with log_path.open("wb") as out:
                 worker = subprocess.Popen([sys.executable, "-u", __file__, mode, str(int(videos))],
-                                          stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+                                          stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.PIPE, env=env)
         self.reply(202, {"started":True})
 
 
