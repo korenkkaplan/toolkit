@@ -64,7 +64,6 @@ VIDEO_REMOTE_PATHS = (
     "/sdcard/Eyesatop-Records/Videos/Full-Screen",
     "/sdcard/Eyesatop-Records/Videos/Camera-Only",
     "/sdcard/Eyesatop-Records/Screen-Videos",
-    "/sdcard/Eyesatop-Records/Attack-Recordings",
 )
 
 # Keep primary-path aliases for existing device configuration and integrations.
