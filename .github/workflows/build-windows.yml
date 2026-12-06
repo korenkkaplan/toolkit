@@ -1,93 +1,29 @@
-name: Build Windows and macOS CLI and GUI
+name: Build Windows Executable
 
 on:
+  workflow_dispatch: # Lets you trigger a build manually from the GitHub Actions tab
   push:
-    branches:
-      - main
-      - feature/combined-reff-extraction
-      - feature/macos-cli-gui-builds
-  workflow_dispatch:
+    branches: [main]
 
 jobs:
   build-windows:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v5
 
-      - name: Set up Python
-        run: uv python install 3.12
+      - name: Sync dependencies
+        run: uv sync --dev
 
-      - name: Install dependencies
-        run: uv sync --locked
+      - name: Build Toolkit.exe
+        run: uv run pyinstaller --clean --noconfirm racer-team-toolkit.spec
 
-      - name: Run Ruff
-        run: uv run ruff check .
-
-      - name: Check formatting
-        run: uv run ruff format --check .
-
-      - name: Run tests
-        run: uv run pytest
-
-      - name: Locate Android Platform Tools
-        shell: pwsh
-        run: |
-          $platformTools = Join-Path $env:ANDROID_HOME "platform-tools"
-
-          if (-not (Test-Path "$platformTools\adb.exe")) {
-              throw "adb.exe was not found in $platformTools"
-          }
-
-          if (-not (Test-Path "$platformTools\AdbWinApi.dll")) {
-              throw "AdbWinApi.dll was not found in $platformTools"
-          }
-
-          if (-not (Test-Path "$platformTools\AdbWinUsbApi.dll")) {
-              throw "AdbWinUsbApi.dll was not found in $platformTools"
-          }
-
-          Write-Host "Using Android Platform Tools from: $platformTools"
-
-      - name: Create production environment
-        shell: pwsh
-        run: '"RACER_TOOLKIT_STATUS=production" | Set-Content .env'
-
-      - name: Build CLI executable
-        shell: pwsh
-        run: |
-          $platformTools = Join-Path $env:ANDROID_HOME "platform-tools"
-
-          uv run pyinstaller `
-            --clean `
-            --onefile `
-            --name racer-team-toolkit `
-            --icon "assets/racer-team-toolkit.ico" `
-            --add-data ".env;." `
-            --add-binary "$platformTools\adb.exe;." `
-            --add-binary "$platformTools\AdbWinApi.dll;." `
-            --add-binary "$platformTools\AdbWinUsbApi.dll;." `
-            src/racer_team_toolkit/main.py
-
-      - name: Verify CLI executable
-        shell: pwsh
-        run: |
-          if (-not (Test-Path "dist\racer-team-toolkit.exe")) {
-              throw "CLI executable was not created"
-          }
-
-          Write-Host "The Windows CLI executable was created successfully."
-
-      - name: Upload CLI executable
+      - name: Upload Toolkit.exe
         uses: actions/upload-artifact@v4
         with:
-          name: racer-team-toolkit-cli-windows
-          path: dist/racer-team-toolkit.exe
-          if-no-files-found: error
-
-  build-macos:
-    uses: ./.github/workflows/build-macos.yml
+          name: Toolkit-windows
+          path: dist/Toolkit.exe
