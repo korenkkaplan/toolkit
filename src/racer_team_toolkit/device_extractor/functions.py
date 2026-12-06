@@ -1,5 +1,6 @@
 """Transfer today's recordings directly into folders named for each device."""
 
+import os
 from contextlib import ExitStack
 from datetime import datetime
 from errno import EEXIST, ENOTEMPTY
@@ -41,7 +42,8 @@ def extract_by_device(*, include_videos: bool) -> None:
         return
 
     folder_prefix = "Reff_and_videos" if include_videos else "Reff_only"
-    output_dir = Path(DESKTOP_PATH) / f"{folder_prefix}_{datetime.now():%d-%m-%Y}"
+    default_folder = Path(DESKTOP_PATH) / f"{folder_prefix}_{datetime.now():%d-%m-%Y}"
+    output_dir = Path(os.environ.get("TOOLKIT_RUN_FOLDER", default_folder))
     with ExitStack() as cleanup, Progress(
         SpinnerColumn(),
         TextColumn("{task.fields[device]}"),
