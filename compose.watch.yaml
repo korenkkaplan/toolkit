@@ -4,14 +4,12 @@ services:
     pull_policy: never
     environment:
       PYTHONPATH: /app/src
+    volumes:
+      - ./web:/app/web:ro
     develop:
       watch:
-        - path: ./web/index.html
-          target: /app/web/index.html
-          action: sync
         - path: ./web/server.py
-          target: /app/web/server.py
-          action: sync+restart
+          action: restart
         - path: ./src
           target: /app/src
           action: sync+restart
