@@ -210,6 +210,7 @@ def pull_reff_files(
                 progress,
                 task_id,
                 description,
+                file_info=("REFF", file_number, total_reff_files, reff_file_sizes[remote_file]),
                 status_callback=status_callback,
             )
 
@@ -301,6 +302,7 @@ def pull_videos(
                 progress,
                 task_id,
                 description,
+                file_info=("Video", file_number, total_video_files, video_file_sizes[remote_file]),
                 status_callback=status_callback,
             )
 
@@ -323,6 +325,9 @@ def pull_videos(
         )
 
 
+transfer_observer = None
+
+
 def pull_remote_file(
     device: AndroidDevice,
     remote_file: str,
@@ -331,6 +336,7 @@ def pull_remote_file(
     task_id: TaskID,
     description: str,
     *,
+    file_info=None,
     status_callback: TransferStatusCallback = None,
 ) -> bool:
     """Pull one remote file while displaying live transfer progress."""
@@ -362,6 +368,13 @@ def pull_remote_file(
         creationflags=get_subprocess_creation_flags(),
     )
 
+    started = time.monotonic()
+    def publish(size, failed=False):
+        if file_info and transfer_observer:
+            kind, index, count, expected = file_info
+            transfer_observer(device, kind, index, count, local_filename, size, expected,
+                              size / max(time.monotonic() - started, 0.01), failed)
+    publish(0)
     previous_size = 0
 
     while process.poll() is None:
@@ -376,6 +389,7 @@ def pull_remote_file(
                 )
 
                 previous_size = current_size
+                publish(current_size)
 
         time.sleep(0.1)
 
@@ -391,6 +405,7 @@ def pull_remote_file(
                 description=description,
             )
 
+    publish(os.path.getsize(local_file) if os.path.exists(local_file) else 0, process.returncode != 0)
     if process.returncode != 0:
         if os.path.exists(local_file):
             os.remove(local_file)
