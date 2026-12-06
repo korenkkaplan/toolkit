@@ -127,16 +127,16 @@ SUPPORTED_DEVICE_TYPES = ("RACER", "TABLET", "ISR")
 
 # Main menu settings.
 DEVICE_EXTRACTOR_MENU_LABEL = "REFF & Video Extractor (New)"
+REFF_EXTRACTOR_HEADER = "REFF & Video Extractor"
 TOOL_MENU_CHOICES = [
-    "REFF & Video Extractor",
+    DEVICE_EXTRACTOR_MENU_LABEL,
     "APK Installer",
     "Folders Reset",
-    DEVICE_EXTRACTOR_MENU_LABEL,
+    REFF_EXTRACTOR_HEADER,
     "Exit",
 ]
 APK_INSTALLER_HEADER = "Select a folder to install APKs from:"
 APK_INSTALLER_APPROVAL_CHOICES = ["Yes", "Choose another folder", "Cancel"]
-REFF_EXTRACTOR_HEADER = "REFF & Video Extractor"
 REFF_EXTRACTOR_CHOICES = [
     "REFF Only",
     "REFF & Videos",

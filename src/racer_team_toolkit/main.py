@@ -1,5 +1,9 @@
 from racer_team_toolkit.apk_installer.main import main as run_apk_installer_main
-from racer_team_toolkit.config import DEVICE_EXTRACTOR_MENU_LABEL, TOOL_MENU_CHOICES
+from racer_team_toolkit.config import (
+    DEVICE_EXTRACTOR_MENU_LABEL,
+    REFF_EXTRACTOR_HEADER,
+    TOOL_MENU_CHOICES,
+)
 from racer_team_toolkit.device_extractor.main import main as run_device_extractor_main
 from racer_team_toolkit.quick_reset.main import main as run_quick_reset_main
 from racer_team_toolkit.reff_extractor.main import main as run_reff_and_videos_extractor_main
@@ -12,8 +16,8 @@ def run_menu(monitor: ConnectionMonitor) -> None:
     while True:
         choice = select_connected_menu(monitor, TOOL_MENU_CHOICES)
 
-        if choice == TOOL_MENU_CHOICES[0]:
-            run_reff_and_videos_extractor_main()
+        if choice == DEVICE_EXTRACTOR_MENU_LABEL:
+            run_device_extractor_main()
 
         elif choice == TOOL_MENU_CHOICES[1]:
             run_apk_installer_main()
@@ -21,8 +25,8 @@ def run_menu(monitor: ConnectionMonitor) -> None:
         elif choice == TOOL_MENU_CHOICES[2]:
             run_quick_reset_main()
 
-        elif choice == DEVICE_EXTRACTOR_MENU_LABEL:
-            run_device_extractor_main()
+        elif choice == REFF_EXTRACTOR_HEADER:
+            run_reff_and_videos_extractor_main()
 
         elif choice == TOOL_MENU_CHOICES[-1] or choice is None:
             break
