@@ -6,6 +6,7 @@ from datetime import datetime
 from urllib.parse import parse_qs, urlsplit, quote
 import shutil
 import os
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -168,7 +169,8 @@ class Handler(BaseHTTPRequestHandler):
         supported = {cfg.name for cfg in DEVICE_TYPE_CONFIGS.values()}
         sources = [name for name in snap.android_names or () if name in supported]
         self.reply(200, dict(sources=sources, transfers=transfers, saved=saved, output=str(output_folder.relative_to(export_root)) if output_folder else "", devices=snap.android_names or [], error=snap.adb_error,
-                             running=running, code=code, question=pending))
+                             running=running, job_id=getattr(worker, 'job_id', None),
+                             code=2 if code == -signal.SIGTERM else code, question=pending))
 
     def do_POST(self):
         global worker, workspace, output_folder
@@ -186,6 +188,22 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(503, {"error": "helper_offline"})
             finally:
                 helper.close()
+        if self.path == "/cancel":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 512:
+                    raise ValueError
+                job_id = json.loads(self.rfile.read(size))["job_id"]
+            except (ValueError, KeyError, TypeError):
+                return self.reply(400, {})
+            with LOCK:
+                if not worker or worker.poll() is not None or worker.job_id != job_id:
+                    return self.reply(409, {})
+                try:
+                    os.killpg(worker.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    return self.reply(409, {})
+            return self.reply(202, {"cancelled": True})
         if self.path == "/answer":
             try:
                 size = int(self.headers.get("Content-Length", "0"))
@@ -264,7 +282,8 @@ class Handler(BaseHTTPRequestHandler):
                        TOOLKIT_WEB_MOVE="1" if action == "move" else "0", TOOLKIT_EXPORT_DIR=str(destination), TOOLKIT_RUN_FOLDER=str(output_folder), TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
             with log_path.open("wb") as out:
                 worker = subprocess.Popen([sys.executable, "-u", __file__, mode, str(int(videos))],
-                                          stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.PIPE, env=env)
+                                          stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.PIPE, env=env, start_new_session=True)
+                worker.job_id = uuid4().hex
         self.reply(202, {"started":True})
 
 
