@@ -18,7 +18,7 @@ nav{gap:8px;margin:32px 0 30px}nav button{background:var(--card);border:0;min-wi
 @media(max-width:730px){main{padding:26px 16px}.grid{grid-template-columns:1fr}nav button,nav button:first-child{min-width:0}#extract article,#extract aside{min-height:0}header small{display:none}}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(460px,92vw)}dialog::backdrop{background:#071023aa}dialog button{max-width:100%;overflow-wrap:anywhere}dialog h2{margin-bottom:12px}#extract .wizard{max-width:880px;margin:auto;padding:clamp(22px,4vw,44px)}.steps{display:flex;gap:7px}.steps span{height:4px;background:var(--soft);border-radius:5px;flex:1}.steps span.done{background:var(--blue)}#stepCount{margin:22px 0 5px;font-size:14px}.fields{margin:28px 0;display:grid;grid-template-columns:1fr 1fr;gap:24px}.fields>label{padding:0}.fields select,.fields .modes,#sources{margin-top:8px}.fields select{display:block;width:100%;background:var(--soft)}#extract .fields fieldset{margin:0}#extract #start{width:auto;margin-top:0}#streams,#finish{margin-top:25px}.stream{margin:16px 0;padding:16px;background:var(--soft);border-radius:12px}.track{background:var(--card);height:9px;border-radius:10px;overflow:hidden;margin:10px 0}.fill{height:100%;transition:width .5s;background:repeating-linear-gradient(115deg,#456cdb 0 10px,#678cf3 10px 20px);background-size:44px 100%;animation:flow 1s linear infinite}@keyframes flow{to{background-position:44px 0}}@media(prefers-reduced-motion:reduce){.fill{animation:none;transition:none}}#go{display:inline-block;background:var(--blue);color:white;text-decoration:none;border-radius:8px;padding:10px 18px}#finish .row{margin-top:20px}@media(max-width:640px){.fields{grid-template-columns:1fr}}
 #extract .fields{align-items:start;column-gap:24px;row-gap:26px}#extract .fields legend,#extract .fields>label>span,.destination>span{display:block;color:var(--sub);font-size:15px;font-weight:600;margin:0 0 9px}#extract #videos{appearance:none;-webkit-appearance:none;min-height:50px;margin:0;padding:12px 18px;padding-inline-end:42px;border:1px solid var(--line);font:inherit;color:var(--ink);background-color:var(--soft);border-radius:9px}#extract .fields>label{position:relative}#extract .fields>label::after{content:"⌄";position:absolute;inset-inline-end:16px;bottom:14px;pointer-events:none}#extract .modes{margin:0;min-height:50px;align-items:stretch}#extract .modes label{display:grid;place-items:center}.destination{grid-column:1/-1}.folderField{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 10px 8px 16px;background:var(--soft);border-radius:9px}.folderField bdi{overflow-wrap:anywhere}.folderField button{flex:none}.wizard #go{border:0}
-</style><header><strong>AITAN</strong><span>/　 Racer Team Toolkit</span><small data-t="Local workspace|סביבת עבודה מקומית"></small><button id="theme"></button><button id="language"></button></header><main><h1>Racer Team Toolkit</h1><div class="row" id="devices"></div><nav></nav>
+#folderList{display:grid;gap:5px;max-height:36vh;overflow:auto;margin:16px 0}#folderList button{text-align:start;overflow-wrap:anywhere}#folderBrowser .primary{margin:0}</style><header><strong>AITAN</strong><span>/　 Racer Team Toolkit</span><small data-t="Local workspace|סביבת עבודה מקומית"></small><button id="theme"></button><button id="language"></button></header><main><h1>Racer Team Toolkit</h1><div class="row" id="devices"></div><nav></nav>
 <section id="extract"><article class="wizard">
 <div class="steps" aria-label="Progress"><span></span><span></span><span></span></div>
 <p id="stepCount"></p><h2 id="wizardTitle"></h2>
@@ -30,12 +30,40 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <div id="finish" hidden><p id="summary"></p><p><bdi id="savedPath"></bdi></p><div class="row"><button type="button" id="go" data-t="Open in Finder|פתיחה ב־Finder"></button><button id="again" data-t="New extraction|חילוץ חדש"></button></div></div>
 <p id="job" role="status"></p></article></section>
 <section id="apk" hidden><article><h2 data-t="APK package review|סקירת חבילות APK"></h2><p data-t="Select local packages to review their names and sizes. Installation is available in the CLI.|בחרו חבילות מקומיות להצגת שמות וגדלים. ההתקנה זמינה דרך ה־CLI."></p><input id="packages" type="file" multiple accept=".apk"><pre id="files"></pre></article></section>
-<section id="reset" hidden><article><h2 data-t="Folders reset|איפוס תיקיות"></h2><p data-t="Select devices and recording folders. Files in the selected folders will be permanently deleted.|בחרו מכשירים ותיקיות הקלטה. הקבצים בתיקיות הנבחרות יימחקו לצמיתות."></p><button id="quick" data-t="Quick reset · select all|איפוס מהיר · בחירת הכול"></button><div id="targets"></div><label><input id="reff" type="checkbox" checked> REFF</label><label><input id="clips" type="checkbox" checked><span data-t="Screen videos|הקלטות מסך"></span></label><br><button id="clean" class="primary" data-t="Review reset|בדיקת האיפוס"></button><p id="result" role="status"></p></article></section></main><dialog id="finderNotice"><p id="finderMessage"></p><form method="dialog"><button data-t="Close|סגירה"></button></form></dialog><dialog id="prompt" aria-labelledby="promptTitle"><h2 id="promptTitle"></h2><p id="promptBody"></p><div class="row" id="choices"></div><p id="answerError" role="status"></p></dialog>
+<section id="reset" hidden><article><h2 data-t="Folders reset|איפוס תיקיות"></h2><p data-t="Select devices and recording folders. Files in the selected folders will be permanently deleted.|בחרו מכשירים ותיקיות הקלטה. הקבצים בתיקיות הנבחרות יימחקו לצמיתות."></p><button id="quick" data-t="Quick reset · select all|איפוס מהיר · בחירת הכול"></button><div id="targets"></div><label><input id="reff" type="checkbox" checked> REFF</label><label><input id="clips" type="checkbox" checked><span data-t="Screen videos|הקלטות מסך"></span></label><br><button id="clean" class="primary" data-t="Review reset|בדיקת האיפוס"></button><p id="result" role="status"></p></article></section></main><dialog id="folderBrowser" aria-labelledby="folderHeading"><h2 id="folderHeading" data-t="Choose destination folder|בחירת תיקיית יעד"></h2><p><bdi id="folderPath"></bdi></p><button id="folderUp" data-t="Up one folder|לתיקיית האב"></button><div id="folderList"></div><form method="dialog" class="row"><button data-t="Cancel|ביטול"></button><button class="primary" type="button" id="acceptFolder" data-t="Use this folder|בחירה בתיקייה זו"></button></form></dialog><dialog id="finderNotice"><p id="finderMessage"></p><form method="dialog"><button data-t="Close|סגירה"></button></form></dialog><dialog id="prompt" aria-labelledby="promptTitle"><h2 id="promptTitle"></h2><p id="promptBody"></p><div class="row" id="choices"></div><p id="answerError" role="status"></p></dialog>
 <script>
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 let hebrew=localStorage.lang==='he',dark=localStorage.theme?localStorage.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,tab='extract',busy=false;
 const t=s=>s.split('|')[hebrew?1:0], titles={extract:'Extractor|חילוץ',apk:'APK packages|חבילות APK',reset:'Folders reset|איפוס תיקיות'};
 let lastState=null, dismissed='', destination='';
+function setDestination(path){
+ destination=path;
+ $('#destination').textContent=path?'Desktop / '+path:'Desktop';
+}
+async function browseFolder(path){
+ const dialog=$('#folderBrowser'), list=$('#folderList'), accept=$('#acceptFolder');
+ if(!dialog.open)dialog.showModal();
+ const ticket=String(Number(dialog.dataset.ticket||0)+1);
+ dialog.dataset.ticket=ticket;
+ accept.disabled=true;list.replaceChildren();
+ $('#folderPath').textContent=path?'Desktop / '+path:'Desktop';
+ $('#folderUp').disabled=!path;
+ $('#folderUp').onclick=()=>browseFolder(path.split('/').slice(0,-1).join('/'));
+ try{
+  const response=await fetch('/folders?path='+encodeURIComponent(path));
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(dialog.dataset.ticket!==ticket||!dialog.open)return;
+  for(const child of data.folders){
+   const entry=document.createElement('button');entry.type='button';
+   entry.textContent=child.split('/').pop();entry.onclick=()=>browseFolder(child);list.append(entry);
+  }
+  if(!data.folders.length)list.textContent=t('No subfolders|אין תיקיות משנה');
+  accept.disabled=false;accept.onclick=()=>{setDestination(path);dialog.close()};
+ }catch{
+  if(dialog.dataset.ticket===ticket)list.textContent=t('Cannot read this folder. Check Docker’s access to your Desktop.|לא ניתן לקרוא את התיקייה. בדקו של־Docker יש גישה לשולחן העבודה.');
+ }
+}
 async function finder(action){
  const response=await fetch('http://127.0.0.1:18756/'+action,{method:'POST'});
  const data=await response.json();
@@ -48,10 +76,10 @@ async function useFinder(action){
  try{
  const data=await finder(action);
  if(action==='choose'&&!data.cancelled){
- destination=data.path;
- $('#destination').textContent=destination?'Desktop / '+destination:'Desktop';
+ setDestination(data.path);
  }
  }catch(error){
+ if(action==='choose'){await browseFolder(destination);return}
  const message=error.message==='outside'?t('Choose a folder inside the mounted export folder (Desktop by default).|בחרו תיקייה בתוך תיקיית הייצוא המשותפת, כברירת מחדל שולחן העבודה.'):t('Check that the folder is available and the Mac helper is running: python3 web/finder_helper.py|בדקו שהתיקייה זמינה ושהכלי המקומי פועל: python3 web/finder_helper.py');
  $('#finderMessage').textContent=message;$('#finderNotice').showModal();
  }finally{button.disabled=false}
