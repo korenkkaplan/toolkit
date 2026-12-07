@@ -25,7 +25,7 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <p id="stepCount"></p><h2 id="wizardTitle"></h2>
 <div id="setup"><div class="fields"><fieldset><legend data-t="Organize by|קיבוץ לפי"></legend><div class="modes"><label><input type="radio" name="mode" value="flight" checked><span data-t="By flight|לפי טיסה"></span></label><label><input type="radio" name="mode" value="device"><span data-t="By device|לפי מכשיר"></span></label></div></fieldset>
 <label><span data-t="Include|קבצים לייצוא"></span><select id="videos"><option value="yes" data-t="REFF & videos|REFF וסרטונים"></option><option value="no" data-t="REFF only|REFF בלבד"></option></select></label>
-<div class="destination"><span data-t="Destination folder|תיקיית יעד"></span><div class="folderField"><bdi id="destination">Desktop</bdi><button type="button" id="choose" data-t="Choose folder…|בחירת תיקייה…"></button></div></div></div>
+<fieldset><legend data-t="Transfer mode|מצב העברה"></legend><div class="modes"><label><input type="radio" name="transfer" value="move" checked><span data-t="Move|העברה"></span></label><label><input type="radio" name="transfer" value="copy"><span data-t="Copy|העתקה"></span></label></div><small id="transferHint"></small></fieldset><div class="destination"><span data-t="Destination folder|תיקיית יעד"></span><div class="folderField"><bdi id="destination">Desktop</bdi><button type="button" id="choose" data-t="Choose folder…|בחירת תיקייה…"></button></div></div></div>
 <button id="start" class="primary" disabled data-t="Start extraction|התחלת חילוץ"></button></div>
 <div id="progressView" hidden><div id="streams"></div></div>
 <div id="finish" hidden><p id="summary"></p><p><bdi id="savedPath"></bdi></p><div class="row"><button type="button" id="go" data-t="Open in Finder|פתיחה ב־Finder"></button><button id="again" data-t="New extraction|חילוץ חדש"></button></div></div>
@@ -68,7 +68,11 @@ async function useFinder(action){
  }finally{button.disabled=false}
 }
 $('#choose').onclick=()=>useFinder('choose');$('#go').onclick=()=>useFinder('open');
-function updatePreview(){
+function transferHint(){
+ $('#transferHint').textContent=$('[name=transfer]:checked').value==='move'?t('Removes verified recordings from the device after transfer.|לאחר אימות ההעברה ההקלטות נמחקות מהמכשיר.'):t('Keeps the original recordings on the device.|ההקלטות המקוריות נשארות במכשיר.');
+}
+$('#setup').addEventListener('change',transferHint);
+function updatePreview(){transferHint();
  const s=lastState||{},finished=s.code!=null && s.output!==dismissed;
  const step=s.running?2:finished?3:1;
  $('#stepCount').textContent=t('Step|שלב')+' '+step+' / 3';
@@ -118,7 +122,7 @@ function showQuestion(q){
  if(!modal.open)modal.showModal();
 }
 async function refresh(){try{const r=await fetch('/state');if(!r.ok)throw Error();const s=await r.json();$('#devices').replaceChildren();for(const name of s.devices){const el=document.createElement('bdi');const ready=!/\((offline|unauthorized)\)$/.test(name);el.className=ready?'online':'';el.textContent=(ready?'● ':'○ ')+name;$('#devices').append(el)}if(!s.devices.length)$('#devices').textContent=s.error?t('ADB unavailable|אין חיבור ל־ADB'):t('Waiting for a device…|ממתין למכשיר…');$('#start').disabled=s.running||!s.sources?.length;showQuestion(s.question);lastState=s;$('#job').textContent=s.question?t('Waiting for your answer|ממתין לתשובה'):''}catch{$('#devices').textContent=t('Service unavailable|השירות אינו זמין');$('#start').disabled=true}updatePreview();setTimeout(refresh,1500)}refresh();
-$('#start').onclick=async()=>{try{$('#start').disabled=true;await post('/extract',{destination,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:$('[name=mode]:checked').value,videos:$('#videos').value==='yes'})}catch(e){$('#job').textContent=e.message}};
+$('#start').onclick=async()=>{try{$('#start').disabled=true;await post('/extract',{transfer:$('[name=transfer]:checked').value,destination,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,mode:$('[name=mode]:checked').value,videos:$('#videos').value==='yes'})}catch(e){$('#job').textContent=e.message}};
 $('#packages').onchange=e=>$('#files').textContent=[...e.target.files].map(f=>f.name+'   '+(f.size/1048576).toFixed(1)+' MB').join('\n');
 async function loadTargets(){const root=$('#targets');root.replaceChildren();try{const response=await fetch('/reset/devices');if(!response.ok)throw Error();for(const d of await response.json()){const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=d.serial;l.append(i,document.createTextNode(d.name+' · '+d.serial));root.append(l)}if(!root.children.length)root.textContent=t('No supported devices|אין מכשירים נתמכים')}catch{root.textContent=t('Device lookup failed|איתור המכשירים נכשל')}}
 $('#quick').onclick=()=>{all('#targets input').forEach(i=>i.checked=true);$('#reff').checked=true;$('#clips').checked=true;$('#result').textContent=t('All listed devices and recording folders selected. Review before resetting.|כל המכשירים והתיקיות שברשימה נבחרו. בדקו לפני האיפוס.')};
