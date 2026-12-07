@@ -11,6 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -173,6 +174,18 @@ class Handler(BaseHTTPRequestHandler):
         global worker, workspace, output_folder
         if not self.local_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
             return self.reply(403, {})
+        if self.path in ("/finder/choose", "/finder/open"):
+            helper = HTTPConnection("127.0.0.1", 18756, timeout=300)
+            try:
+                helper.request("POST", self.path.removeprefix("/finder"),
+                               headers={"Origin": self.headers["Origin"]})
+                response = helper.getresponse()
+                data = json.loads(response.read(8192))
+                return self.reply(response.status, data)
+            except (OSError, ValueError):
+                return self.reply(503, {"error": "helper_offline"})
+            finally:
+                helper.close()
         if self.path == "/answer":
             try:
                 size = int(self.headers.get("Content-Length", "0"))
