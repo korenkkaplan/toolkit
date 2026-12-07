@@ -25,6 +25,11 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(data).encode())
 
+    def do_GET(self):
+        if self.path == "/health" and self.headers.get("Host") == "127.0.0.1:18756":
+            return self.reply(200, {"service": "toolkit-finder"})
+        return self.reply(404, {})
+
     def do_POST(self):
         origin = self.headers.get("Origin")
         if origin not in ORIGINS or self.headers.get("Host") != "127.0.0.1:18756":
@@ -36,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
                 if result.returncode:
                     if "(-128)" in result.stderr:
                         return self.reply(200, {"cancelled": True})
-                    return self.reply(500, {"error": "picker"})
+                    return self.reply(500, {"error": "picker", "detail": result.stderr.strip()[:500]})
                 chosen = Path(result.stdout.rstrip("\n")).resolve()
                 if not chosen.is_relative_to(ROOT):
                     return self.reply(400, {"error": "outside"})
