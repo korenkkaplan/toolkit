@@ -238,6 +238,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             opts = json.loads(self.rfile.read(size))
             mode, videos = opts["mode"], opts["videos"]
+            action = opts.get("transfer", "copy")  # Older clients never opted into device deletion.
+            if action not in ("copy", "move"):
+                raise ValueError
             zone = opts.get("timezone", "UTC")
             destination = folder(opts.get("destination", ""))
             ZoneInfo(zone)
@@ -257,7 +260,8 @@ class Handler(BaseHTTPRequestHandler):
                 output_folder = reserve_export_folder(destination, mode, videos, zone)
             except OSError:
                 return self.reply(400, {"error":"Destination is not writable"})
-            env = dict(os.environ, TOOLKIT_EXPORT_DIR=str(destination), TOOLKIT_RUN_FOLDER=str(output_folder), TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
+            env = dict(os.environ, RACER_TOOLKIT_STATUS="production" if action == "move" else "development",
+                       TOOLKIT_WEB_MOVE="1" if action == "move" else "0", TOOLKIT_EXPORT_DIR=str(destination), TOOLKIT_RUN_FOLDER=str(output_folder), TZ=zone, TOOLKIT_QUESTION_DIR=workspace.name)
             with log_path.open("wb") as out:
                 worker = subprocess.Popen([sys.executable, "-u", __file__, mode, str(int(videos))],
                                           stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.PIPE, env=env)
@@ -267,6 +271,8 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if len(sys.argv) == 3:
         extract(sys.argv[1], sys.argv[2] == "1")
+        if (Path(os.environ["TOOLKIT_QUESTION_DIR"]) / "move-error").exists():
+            raise SystemExit(1)
     else:
         with ConnectionMonitor() as monitor:
             server = ThreadingHTTPServer((os.getenv("TOOLKIT_BIND", "127.0.0.1"), 8080), Handler)
