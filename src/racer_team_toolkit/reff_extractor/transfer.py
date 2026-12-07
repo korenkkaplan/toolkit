@@ -1,11 +1,12 @@
 import os
+import hashlib
 import shlex
 import shutil
 import subprocess
 import tempfile
 import time
 from dataclasses import dataclass, field
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from queue import Queue
 from typing import Any, Callable
 
@@ -528,6 +529,8 @@ def move_video_files(
             try:
                 original_mtime = os.path.getmtime(source_path)
 
+                if os.environ.get("TOOLKIT_WEB_MOVE") == "1" and os.path.lexists(destination_path):
+                    raise FileExistsError(f"Destination already exists: {destination_path}")
                 transfer_file(
                     source_path,
                     destination_path,
@@ -542,6 +545,8 @@ def move_video_files(
                         ),
                     )
 
+                    if os.environ.get("TOOLKIT_WEB_MOVE") == "1":
+                        verify_saved_file(device, remote_file, destination_path)
                     if not delete_remote_file(
                         device,
                         remote_file,
@@ -552,6 +557,8 @@ def move_video_files(
                             status_callback=status_callback,
                             style="yellow",
                         )
+                        if os.environ.get("TOOLKIT_WEB_MOVE") == "1":
+                            raise OSError("Device file could not be removed")
                         continue
 
                 else:
@@ -560,6 +567,8 @@ def move_video_files(
                 copied_count += 1
 
             except OSError as error:
+                if os.environ.get("TOOLKIT_WEB_MOVE") == "1":
+                    Path(os.environ["TOOLKIT_QUESTION_DIR"], "move-error").touch()
                 report_transfer_message(
                     f"✗ Failed to move a screen video: {error}",
                     status_callback=status_callback,
@@ -610,6 +619,8 @@ def move_record_files(
             try:
                 original_mtime = os.path.getmtime(source_path)
 
+                if os.environ.get("TOOLKIT_WEB_MOVE") == "1" and os.path.lexists(destination_path):
+                    raise FileExistsError(f"Destination already exists: {destination_path}")
                 transfer_file(
                     source_path,
                     destination_path,
@@ -624,6 +635,8 @@ def move_record_files(
                         ),
                     )
 
+                    if os.environ.get("TOOLKIT_WEB_MOVE") == "1":
+                        verify_saved_file(device, remote_file, destination_path)
                     if not delete_remote_file(
                         device,
                         remote_file,
@@ -634,6 +647,8 @@ def move_record_files(
                             status_callback=status_callback,
                             style="yellow",
                         )
+                        if os.environ.get("TOOLKIT_WEB_MOVE") == "1":
+                            raise OSError("Device file could not be removed")
                         continue
 
                 else:
@@ -641,12 +656,23 @@ def move_record_files(
 
                 copied_count += 1
             except OSError as error:
+                if os.environ.get("TOOLKIT_WEB_MOVE") == "1":
+                    Path(os.environ["TOOLKIT_QUESTION_DIR"], "move-error").touch()
                 report_transfer_message(
                     f"✗ Failed to move a REFF file: {error}",
                     status_callback=status_callback,
                     style="red",
                 )
     return copied_count
+
+
+def verify_saved_file(device, remote_file, destination_path):
+    """Require matching device and final local bytes before a web move deletes its source."""
+    with open(destination_path, "rb") as saved:
+        digest = hashlib.file_digest(saved, "sha256").hexdigest()
+    result = run_adb_command(["-s", device.serial, "shell", "sha256sum", shlex.quote(remote_file)])
+    if result.returncode or result.stdout.split()[:1] != [digest]:
+        raise OSError("Could not verify the local copy; device file retained")
 
 
 def delete_remote_file(
@@ -664,7 +690,7 @@ def delete_remote_file(
             "shell",
             "rm",
             "-f",
-            remote_file,
+            shlex.quote(remote_file),
         ]
     )
 
