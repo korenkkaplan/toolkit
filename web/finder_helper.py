@@ -9,7 +9,8 @@ from urllib.request import urlopen
 ROOT = Path(os.getenv("TOOLKIT_EXPORT_ROOT", str(Path.home() / "Desktop"))).resolve()
 ORIGINS = {"http://localhost:8080", "http://127.0.0.1:8080"}
 PICK = """on run argv
-set base to POSIX file (item 1 of argv) as alias
+set base to (POSIX file (item 1 of argv)) as alias
+activate
 return POSIX path of (choose folder with prompt "Choose an export destination" default location base)
 end run"""
 
@@ -27,7 +28,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health" and self.headers.get("Host") == "127.0.0.1:18756":
-            return self.reply(200, {"service": "toolkit-finder"})
+            return self.reply(200, {"service": "toolkit-finder", "pid": os.getpid()})
         return self.reply(404, {})
 
     def do_POST(self):
