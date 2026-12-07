@@ -42,8 +42,9 @@ function setDestination(path){
 }
 async function finder(action){
  const response=await fetch('http://127.0.0.1:18756/'+action,{method:'POST'});
+ if(response.status===403)throw Error('origin');
  const data=await response.json();
- if(!response.ok)throw Error(data.error||'unavailable');
+ if(!response.ok)throw Object.assign(Error(data.error||'unavailable'),{detail:data.detail});
  return data;
 }
 async function useFinder(action){
@@ -56,7 +57,12 @@ async function useFinder(action){
  }
  }catch(error){
  const message=error.message==='outside'?t('Choose a folder inside the mounted export folder (Desktop by default).|בחרו תיקייה בתוך תיקיית הייצוא המשותפת, כברירת מחדל שולחן העבודה.'):t('Check that the folder is available and the Mac helper is running: python3 web/finder_helper.py|בדקו שהתיקייה זמינה ושהכלי המקומי פועל: python3 web/finder_helper.py');
- $('#finderMessage').textContent=message;$('#finderNotice').showModal();
+ const reasons={
+ picker:t('macOS could not open its folder picker.|מערכת macOS לא הצליחה לפתוח את חלון בחירת התיקייה.'),
+ origin:t('Open the toolkit at http://localhost:8080 and try again.|פתחו את הכלי בכתובת http://localhost:8080 ונסו שוב.'),
+ unavailable:t('The helper responded, but the export folder is unavailable.|הכלי המקומי הגיב, אך תיקיית הייצוא אינה זמינה.')
+ };
+ $('#finderMessage').textContent=(reasons[error.message]||message)+(error.detail?' '+error.detail:'');$('#finderNotice').showModal();
  }finally{button.disabled=false}
 }
 $('#choose').onclick=()=>useFinder('choose');$('#go').onclick=()=>useFinder('open');
