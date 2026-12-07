@@ -41,7 +41,7 @@ function setDestination(path){
  $('#destination').textContent=path?'Desktop / '+path:'Desktop';
 }
 async function finder(action){
- const response=await fetch('http://127.0.0.1:18756/'+action,{method:'POST'});
+ const response=await fetch('/finder/'+action,{method:'POST'});
  if(response.status===403)throw Error('origin');
  const data=await response.json();
  if(!response.ok)throw Object.assign(Error(data.error||'unavailable'),{detail:data.detail});
@@ -58,6 +58,7 @@ async function useFinder(action){
  }catch(error){
  const message=error.message==='outside'?t('Choose a folder inside the mounted export folder (Desktop by default).|בחרו תיקייה בתוך תיקיית הייצוא המשותפת, כברירת מחדל שולחן העבודה.'):t('Check that the folder is available and the Mac helper is running: python3 web/finder_helper.py|בדקו שהתיקייה זמינה ושהכלי המקומי פועל: python3 web/finder_helper.py');
  const reasons={
+ helper_offline:t('Start the toolkit once with bash scripts/dev-mac.sh to install the Mac folder service.|הפעילו פעם אחת את הכלי עם bash scripts/dev-mac.sh להתקנת שירות התיקיות המקומי.'),
  picker:t('macOS could not open its folder picker.|מערכת macOS לא הצליחה לפתוח את חלון בחירת התיקייה.'),
  origin:t('Open the toolkit at http://localhost:8080 and try again.|פתחו את הכלי בכתובת http://localhost:8080 ונסו שוב.'),
  unavailable:t('The helper responded, but the export folder is unavailable.|הכלי המקומי הגיב, אך תיקיית הייצוא אינה זמינה.')
